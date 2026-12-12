@@ -112,14 +112,14 @@ internal static class LayoutTests
         try
         {
             var window = new MainWindow(settings).Window;
-            Color plum;
+            Color holiday;
             try
             {
                 var sound = (ComboBox)window.FindName("OvertimeSoundPicker");
                 var theme = (ComboBox)window.FindName("ThemePicker");
                 var volume = (Slider)window.FindName("VolumeSlider");
                 var enabled = (CheckBox)window.FindName("SoundCheck");
-                if (sound.Items.Count != 3 || theme.Items.Count != 3 || volume.Minimum != 0 || volume.Maximum != 100 ||
+                if (sound.Items.Count != 4 || theme.Items.Count != 4 || volume.Minimum != 0 || volume.Maximum != 100 ||
                     sound.SelectedIndex != 0 || theme.SelectedIndex != 0 || volume.Value != 100 || enabled.IsChecked != true)
                     throw new Exception("Existing rosters should open with the original sound and theme at full volume.");
 
@@ -127,15 +127,20 @@ internal static class LayoutTests
                 theme.SelectedIndex = 1;
                 var forest = ((SolidColorBrush)window.Background).Color;
                 theme.SelectedIndex = 2;
-                plum = ((SolidColorBrush)window.Background).Color;
-                if (classic == forest || classic == plum || forest == plum)
+                var plum = ((SolidColorBrush)window.Background).Color;
+                theme.SelectedItem = "Christmas & New Year";
+                holiday = ((SolidColorBrush)window.Background).Color;
+                if (new[] { classic, forest, plum, holiday }.Distinct().Count() != 4)
                     throw new Exception("Each theme should update the visible window palette immediately.");
+                var ornaments = (Canvas)window.FindName("HolidayOrnaments");
+                if (ornaments.Visibility != Visibility.Visible || sound.SelectedIndex != 0)
+                    throw new Exception("The holiday theme should show ornaments and preserve the selected sound.");
+                sound.SelectedItem = "Jingle Bells";
                 theme.SelectedIndex = 0;
-                if (((SolidColorBrush)window.Background).Color != classic)
+                if (((SolidColorBrush)window.Background).Color != classic || ornaments.Visibility != Visibility.Collapsed)
                     throw new Exception("Re-selecting Classic should restore the original palette.");
-                theme.SelectedIndex = 2;
+                theme.SelectedIndex = (int)ColorTheme.Holiday;
                 enabled.IsChecked = false;
-                sound.SelectedIndex = 2;
                 volume.Value = 35;
             }
             finally { window.Close(); }
@@ -143,9 +148,9 @@ internal static class LayoutTests
             var reopened = new MainWindow(settings).Window;
             try
             {
-                if (((ComboBox)reopened.FindName("OvertimeSoundPicker")).SelectedIndex != 2 ||
-                    ((ComboBox)reopened.FindName("ThemePicker")).SelectedIndex != 2 ||
-                    ((SolidColorBrush)reopened.Background).Color != plum ||
+                if (((ComboBox)reopened.FindName("OvertimeSoundPicker")).SelectedIndex != (int)OvertimeSound.JingleBells ||
+                    ((ComboBox)reopened.FindName("ThemePicker")).SelectedIndex != (int)ColorTheme.Holiday ||
+                    ((SolidColorBrush)reopened.Background).Color != holiday ||
                     ((Slider)reopened.FindName("VolumeSlider")).Value != 35 ||
                     ((CheckBox)reopened.FindName("SoundCheck")).IsChecked != false)
                     throw new Exception("Restore the saved sound, theme, volume and sound checkbox on relaunch.");
@@ -161,24 +166,30 @@ internal static class LayoutTests
         var classic = AlertSamples(AlertKind.PersonalExpired, OvertimeSound.Classic, 100);
         var glass = AlertSamples(AlertKind.PersonalExpired, OvertimeSound.GlassChime, 100);
         var alarm = AlertSamples(AlertKind.PersonalExpired, OvertimeSound.MorningAlarm, 100);
+        var bells = AlertSamples(AlertKind.PersonalExpired, OvertimeSound.JingleBells, 100);
+        if (bells.SequenceEqual(classic) || bells.SequenceEqual(glass) || bells.SequenceEqual(alarm))
+            throw new Exception("Jingle Bells should have its own melody.");
         if (classic.SequenceEqual(glass) || classic.SequenceEqual(alarm) || glass.SequenceEqual(alarm))
             throw new Exception("Each overtime sound should use its own tone.");
         if (alarm.Length <= glass.Length || alarm.Length <= classic.Length)
             throw new Exception("The morning alarm should play a longer pulse sequence than the chimes.");
 
-        foreach (var kind in new[] { AlertKind.PersonalExpired, AlertKind.SharedExpired })
+        foreach (var sound in new[] { OvertimeSound.MorningAlarm, OvertimeSound.JingleBells })
         {
-            var full = AlertSamples(kind, OvertimeSound.MorningAlarm, 100);
-            var quiet = AlertSamples(kind, OvertimeSound.MorningAlarm, 25);
-            var silent = AlertSamples(kind, OvertimeSound.MorningAlarm, 0);
-            if (full.All(sample => sample == 0) || quiet.Length != full.Length || silent.Length != full.Length ||
-                full.Zip(quiet, (loud, reduced) => Math.Abs(loud / 4.0 - reduced)).Any(error => error >= 1) ||
-                silent.Any(sample => sample != 0))
-                throw new Exception("Alert volume should scale the audio samples without changing the timing.");
+            foreach (var kind in new[] { AlertKind.PersonalExpired, AlertKind.SharedExpired })
+            {
+                var full = AlertSamples(kind, sound, 100);
+                var quiet = AlertSamples(kind, sound, 25);
+                var silent = AlertSamples(kind, sound, 0);
+                if (full.All(sample => sample == 0) || quiet.Length != full.Length || silent.Length != full.Length ||
+                    full.Zip(quiet, (loud, reduced) => Math.Abs(loud / 4.0 - reduced)).Any(error => error >= 1) ||
+                    silent.Any(sample => sample != 0))
+                    throw new Exception("Alert volume should scale the audio samples without changing the timing.");
+            }
+            if (!AlertSamples(AlertKind.SharedExpired, OvertimeSound.Classic, 100)
+                .SequenceEqual(AlertSamples(AlertKind.SharedExpired, sound, 100)))
+                throw new Exception("Changing the overtime sound should keep the shared time expiry tone distinct.");
         }
-        if (!AlertSamples(AlertKind.SharedExpired, OvertimeSound.Classic, 100)
-            .SequenceEqual(AlertSamples(AlertKind.SharedExpired, OvertimeSound.MorningAlarm, 100)))
-            throw new Exception("Changing the overtime sound should keep the shared time expiry tone distinct.");
     }
 
     private static short[] AlertSamples(AlertKind kind, OvertimeSound sound, int volume)

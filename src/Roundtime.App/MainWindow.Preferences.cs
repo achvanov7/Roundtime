@@ -17,8 +17,8 @@ namespace Roundtime.App
             var theme = Control<ComboBox>("ThemePicker");
             var volume = Control<Slider>("VolumeSlider");
             var enabled = Control<CheckBox>("SoundCheck");
-            sound.ItemsSource = new[] { "Classic", "Glass chime", "Morning alarm" };
-            theme.ItemsSource = new[] { "Classic", "Forest", "Plum" };
+            sound.ItemsSource = new[] { "Classic", "Glass chime", "Morning alarm", "Jingle Bells" };
+            theme.ItemsSource = new[] { "Classic", "Forest", "Plum", "Christmas & New Year" };
             sound.SelectedIndex = (int)configuration.OvertimeSound;
             theme.SelectedIndex = (int)configuration.Theme;
             volume.Value = configuration.AlertVolume;
@@ -63,6 +63,8 @@ namespace Roundtime.App
             if (themePalette != null) resources.MergedDictionaries.Remove(themePalette);
             themePalette = nextPalette;
             if (themePalette != null) resources.MergedDictionaries.Add(themePalette);
+            Control<Canvas>("HolidayOrnaments").Visibility = configuration.Theme == ColorTheme.Holiday
+                ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void SetSoundEnabled(bool enabled)

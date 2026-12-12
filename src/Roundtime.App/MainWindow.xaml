@@ -61,6 +61,24 @@
         <SolidColorBrush x:Key="TimerProgressBrush" Color="#815288"/>
         <SolidColorBrush x:Key="TimerTrackBrush" Color="#E8D9EB"/>
       </ResourceDictionary>
+      <ResourceDictionary x:Key="HolidayPalette">
+        <SolidColorBrush x:Key="CanvasBrush" Color="#081F23"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#103135"/>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#194143"/>
+        <SolidColorBrush x:Key="AlternateBrush" Color="#1C4849"/>
+        <SolidColorBrush x:Key="ActiveBrush" Color="#733044"/>
+        <SolidColorBrush x:Key="ButtonBrush" Color="#225052"/>
+        <SolidColorBrush x:Key="HoverBrush" Color="#29595A"/>
+        <SolidColorBrush x:Key="SelectionBrush" Color="#315C5E"/>
+        <SolidColorBrush x:Key="DividerBrush" Color="#365858"/>
+        <SolidColorBrush x:Key="ButtonBorderBrush" Color="#497474"/>
+        <SolidColorBrush x:Key="InputBorderBrush" Color="#608785"/>
+        <SolidColorBrush x:Key="InputSelectionBrush" Color="#43736F"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#FFDA83"/>
+        <SolidColorBrush x:Key="TimerFaceBrush" Color="#FFF9EC"/>
+        <SolidColorBrush x:Key="TimerProgressBrush" Color="#B42842"/>
+        <SolidColorBrush x:Key="TimerTrackBrush" Color="#EBDCCC"/>
+      </ResourceDictionary>
       <SolidColorBrush x:Key="Muted" Color="#B0BCCB"/>
       <Style x:Key="TimerCard" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
@@ -273,6 +291,23 @@
         <TextBlock Text="Roundtime" FontSize="24" FontWeight="Medium"/>
         <TextBlock Text="Time for every voice" FontSize="13" Foreground="{StaticResource Muted}"/>
       </StackPanel>
+      <Canvas x:Name="HolidayOrnaments" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top"
+              Width="204" Height="72" Margin="0,-16,0,-12" Visibility="Collapsed" IsHitTestVisible="False">
+        <Path Stroke="#CEA966" Data="M44,0 V17 M107,0 V31 M167,0 V12"/>
+        <Path Fill="#FFDA83" Data="M40,15 h8 v6 h-8 Z M102,28 h10 v7 h-10 Z M163,10 h8 v6 h-8 Z"/>
+        <Ellipse Canvas.Left="31" Canvas.Top="19" Width="26" Height="26" Fill="#279A80"/>
+        <Path Stroke="#D5FFF2" StrokeThickness="2" Data="M32,28 Q44,36 56,28 M32,34 Q44,42 56,34"/>
+        <Ellipse Canvas.Left="89" Canvas.Top="33" Width="36" Height="36" Fill="#D43650"/>
+        <Path Stroke="#FFF9EC" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+              Data="M107,39 V63 M97,45 L117,57 M97,57 L117,45 M103,41 L107,45 111,41 M103,61 L107,57 111,61
+                    M97,49 L102,48 101,43 M113,59 L112,54 117,53 M97,53 L102,54 101,59 M113,43 L112,48 117,49"/>
+        <Ellipse Canvas.Left="154" Canvas.Top="14" Width="26" Height="26" Fill="#FFDA83"/>
+        <Path Fill="#AC5A2F" Data="M167,17 L170,24 176,27 170,30 167,37 164,30 158,27 164,24 Z"/>
+        <Path Fill="#FFDA83" Data="M9,42 l2,7 6,2 -6,2 -2,7 -2,-7 -6,-2 6,-2 Z M77,11 l2,6 5,2 -5,2 -2,6 -2,-6 -5,-2 5,-2 Z
+                                   M142,44 l2,6 5,2 -5,2 -2,6 -2,-6 -5,-2 5,-2 Z M196,25 l2,7 6,2 -6,2 -2,7 -2,-7 -6,-2 6,-2 Z"/>
+        <Path Stroke="#FFF9EC" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+              Data="M18,19 h1 M61,56 h1 M79,40 h1 M130,18 h1 M173,58 h1 M193,11 h1"/>
+      </Canvas>
     </Grid>
     <TabControl x:Name="WorkspaceTabs" Grid.Row="1" SelectedIndex="0" AutomationProperties.Name="Roundtime workspace">
       <TabItem x:Name="MeetingTab" Header="Meeting">

@@ -25,6 +25,7 @@ For longer absences, clear **Active** beside a speaker in **Teams**. Roundtime s
 
 - **Rules & rankings** lets you change timer lengths, keep the window on top, and see how often each speaker runs out of time.
 - **Settings** lets you choose a color theme, select an overtime sound, and adjust the volume. Use **Test sound** to hear the selected alert.
+- For a festive standup, choose **Christmas & New Year** under **Color theme** and **Jingle Bells** under **Overtime sound**. You can use either one on its own.
 
 ![Roundtime’s Settings tab showing the overtime sound, volume, and color theme controls](assets/screenshots/roundtime-settings.jpg)
 
