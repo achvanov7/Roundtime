@@ -87,6 +87,8 @@ internal static class LayoutTests
             Console.WriteLine("PASS Overtime tones are distinct and volume scales personal and shared alerts");
             CheckTeamQueueIsolation();
             Console.WriteLine("PASS Teams stay separate and Reset restores saved rosters after local queue changes");
+            CheckRestoreSpeakers();
+            Console.WriteLine("PASS Removed speakers can rejoin the current meeting without resetting the queue");
             CheckSavedRosterRules();
             Console.WriteLine("PASS Saved-roster dragging and timer overrides carry through to new meetings");
             return 0;
@@ -261,6 +263,49 @@ internal static class LayoutTests
             var reopened = new MainWindow(settings).Window;
             try { AssertQueue((ListBox)reopened.FindName("SpeakerList"), "Robin"); }
             finally { reopened.Close(); }
+        }
+        finally { File.Delete(settings); }
+    }
+
+    private static void CheckRestoreSpeakers()
+    {
+        string settings = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "restore-" + Guid.NewGuid().ToString("N") + ".json");
+        File.WriteAllText(settings, "{\"Names\":[\"Avery\",\"Morgan\",\"Casey\"]}");
+        try
+        {
+            var window = new MainWindow(settings).Window;
+            try
+            {
+                var queue = (ListBox)window.FindName("SpeakerList");
+                var removed = (ComboBox)window.FindName("RemovedSpeakers");
+                queue.SelectedIndex = 1;
+                ClickButton(window, "RemoveButton");
+                AssertQueue(queue, "Avery", "Casey");
+                if (removed == null || removed.Items.Count != 1 || ((Speaker)removed.SelectedItem).Name != "Morgan")
+                    throw new Exception("Offer to restore the removed speaker before starting.");
+                ClickButton(window, "StartButton");
+                queue.SelectedIndex = 1;
+                ClickButton(window, "RemoveButton");
+                var root = (FrameworkElement)window.Content;
+                Arrange(root, 640, 440);
+                CheckReachable(window, root, (ScrollViewer)((TabItem)window.FindName("MeetingTab")).Content,
+                    "RemovedSpeakers", "RestoreButton");
+                removed.SelectedItem = removed.Items.Cast<Speaker>().Single(s => s.Name == "Morgan");
+                ClickButton(window, "RestoreButton");
+                AssertQueue(queue, "Avery", "Morgan");
+                ClickButton(window, "NextButton");
+                ClickButton(window, "NextButton");
+                AssertQueue(queue);
+                ClickButton(window, "RestoreButton");
+                AssertQueue(queue, "Casey");
+                if (removed.Items.Count != 0 || ((Grid)window.FindName("RestorePanel")).Visibility != Visibility.Collapsed ||
+                    ((ComboBox)window.FindName("MeetingTeam")).IsEnabled)
+                    throw new Exception("Reopening the meeting should lock the team and clear the restore list.");
+                ClickButton(window, "NextButton");
+                ClickButton(window, "ResetButton");
+                AssertQueue(queue, "Avery", "Morgan", "Casey");
+            }
+            finally { window.Close(); }
         }
         finally { File.Delete(settings); }
     }

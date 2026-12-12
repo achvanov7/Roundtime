@@ -110,6 +110,10 @@ namespace Roundtime.App
             Control<Button>("ReturnButton").Click += delegate { Act(meeting.ReturnToSpeaker); };
             Control<Button>("NextButton").Click += delegate { Act(meeting.Next); };
             Control<Button>("RemoveButton").Click += delegate { RemoveSelected(); };
+            Control<Button>("RestoreButton").Click += delegate {
+                var speaker = Control<ComboBox>("RemovedSpeakers").SelectedItem as Speaker;
+                if (speaker != null) ChangeMeetingQueue(() => meeting.Restore(speaker.Id));
+            };
             Control<Button>("UpButton").Click += delegate { MoveSelected(-1); };
             Control<Button>("DownButton").Click += delegate { MoveSelected(1); };
             Control<Button>("ResetButton").Click += delegate {
@@ -188,6 +192,7 @@ namespace Roundtime.App
             if (meeting.ActiveSpeaker != null && meeting.ActiveSpeaker.Id == selected.Id &&
                 !Confirm("Remove the current speaker and advance to the next person?", "Remove current speaker")) return;
             ChangeMeetingQueue(() => meeting.Remove(selected.Id));
+            Control<ComboBox>("RemovedSpeakers").SelectedIndex = meeting.RemovedSpeakers.Count - 1;
         }
 
         private void MoveSelected(int direction)
@@ -209,6 +214,11 @@ namespace Roundtime.App
             if (list.SelectedItem == null && active != null)
                 list.SelectedIndex = 0;
             Control<StackPanel>("EmptyQueue").Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            var removed = Control<ComboBox>("RemovedSpeakers");
+            var previous = removed.SelectedItem as Speaker;
+            removed.ItemsSource = meeting.RemovedSpeakers.ToArray();
+            removed.SelectedItem = meeting.RemovedSpeakers.Contains(previous) ? previous : meeting.RemovedSpeakers.LastOrDefault();
+            Control<Grid>("RestorePanel").Visibility = removed.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             UpdateEmptyQueueHint();
             Control<TextBlock>("QueueCount").Text = rows.Count.ToString(CultureInfo.InvariantCulture);
             UpdateQueueButtons();
@@ -218,7 +228,9 @@ namespace Roundtime.App
         {
             var team = MeetingTeam;
             Control<TextBlock>("EmptyQueueTitle").Text = team == null ? "Choose a team" : "No speakers in this queue";
-            Control<TextBlock>("EmptyQueueHint").Text = team != null && team.Members.Count > 0
+            Control<TextBlock>("EmptyQueueHint").Text = meeting.RemovedSpeakers.Count > 0
+                ? "Choose a removed speaker below and select Restore."
+                : team != null && team.Members.Count > 0
                 ? "Reset to reload this team's roster."
                 : "Manage saved rosters in the Teams tab.";
         }

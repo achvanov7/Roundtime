@@ -17,7 +17,7 @@ Recent builds are also available under **Artifacts** on successful runs. [Window
 3. Select **Start discussion** to switch to shared time early. Discussion also starts when the speaker’s time runs out.
 4. Select **Next speaker** to advance and **Finish meeting** after the last turn.
 
-Reorder or skip speakers in **Meeting** for the current standup. Edit the saved roster in **Teams**.
+Reorder or remove speakers in **Meeting** for the current standup. To bring someone back, choose their name below the queue and select **Restore**. They rejoin at the end with their full personal time. If the meeting already finished, select **Resume** to continue. **Reset** reloads the saved roster from **Teams**.
 
 ## Settings and rankings
 

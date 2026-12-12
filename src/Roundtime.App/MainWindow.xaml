@@ -284,7 +284,7 @@
               <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
               <Border Background="{DynamicResource PanelBrush}" CornerRadius="16" Padding="16">
                 <Grid>
-                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                   <StackPanel Margin="0,0,0,16">
                     <DockPanel><TextBlock Text="Speaker queue" FontSize="18" FontWeight="Medium"/><TextBlock x:Name="QueueCount" Text="0" HorizontalAlignment="Right" Foreground="{StaticResource Muted}" FontSize="18"/></DockPanel>
                     <TextBlock Text="Drag ≡ to reorder this meeting" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
@@ -333,6 +333,13 @@
                     <Button x:Name="UpButton" Content="↑ Up" Padding="8,8" ToolTip="Move selected waiting speaker up"/>
                     <Button x:Name="DownButton" Grid.Column="1" Content="↓ Down" Margin="4,0" Padding="8,8" ToolTip="Move selected waiting speaker down"/>
                     <Button x:Name="RemoveButton" Grid.Column="2" Content="Remove" Padding="8,8" Foreground="#FFC5B4" ToolTip="Remove the selected speaker from this meeting"/>
+                  </Grid>
+                  <Grid x:Name="RestorePanel" Grid.Row="4" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <ComboBox x:Name="RemovedSpeakers" ItemTemplate="{StaticResource SavedRosterName}" Foreground="#16263A"
+                              Padding="8,4" VerticalContentAlignment="Center" AutomationProperties.Name="Removed speakers"/>
+                    <Button x:Name="RestoreButton" Grid.Column="1" Content="Restore" Margin="8,0,0,0" Padding="12,8"
+                            ToolTip="Return this speaker to the end of the meeting queue"/>
                   </Grid>
                 </Grid>
               </Border>

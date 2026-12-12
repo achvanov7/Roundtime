@@ -12,6 +12,7 @@ namespace Roundtime.Core
     {
         private readonly Func<double> clock;
         private readonly List<Speaker> speakers;
+        private readonly List<Speaker> removedSpeakers = new List<Speaker>();
         private readonly Random random = new Random();
         private MeetingSettings configured;
         private MeetingSettings live;
@@ -28,6 +29,7 @@ namespace Roundtime.Core
         public double PersonalRemaining { get { return State == MeetingState.Ready ? PersonalAllowance : personalRemaining; } }
         public double SharedRemaining { get; private set; }
         public ReadOnlyCollection<Speaker> Speakers { get; private set; }
+        public ReadOnlyCollection<Speaker> RemovedSpeakers { get; private set; }
         public bool HasStarted { get { return State != MeetingState.Ready; } }
         public MeetingState Phase { get { return State == MeetingState.Paused ? pausedPhase : State; } }
         public bool CanReturnToSpeaker { get { return Phase == MeetingState.Discussion && PersonalRemaining > 0; } }
@@ -43,6 +45,7 @@ namespace Roundtime.Core
             if (this.speakers.Any(s => s == null) || this.speakers.Select(s => s.Id).Distinct().Count() != this.speakers.Count)
                 throw new ArgumentException("Each speaker must have an independent identity.");
             Speakers = this.speakers.AsReadOnly();
+            RemovedSpeakers = removedSpeakers.AsReadOnly();
             configured = settings.Copy();
             Reset();
         }
@@ -142,13 +145,19 @@ namespace Roundtime.Core
 
         public void Reset()
         {
-            live = configured.Copy();
+            removedSpeakers.Clear();
             foreach (var s in speakers) s.Completed = false;
             ActiveSpeaker = null;
+            State = MeetingState.Ready;
+            ResetTimers();
+        }
+
+        private void ResetTimers()
+        {
+            live = configured.Copy();
             StartPersonalTimer();
             SharedRemaining = live.SharedSeconds;
             sharedAlerted = false;
-            State = MeetingState.Ready;
             pausedPhase = MeetingState.Speaking;
             lastTime = clock();
         }
@@ -169,14 +178,14 @@ namespace Roundtime.Core
             settings.Validate();
             Tick();
             configured = settings.Copy();
-            if (State == MeetingState.Ready) Reset();
+            if (State == MeetingState.Ready) ResetTimers();
         }
 
         public void Add(string name) { Add(Guid.NewGuid(), name); }
 
         public void Add(Guid id, string name)
         {
-            if (speakers.Any(s => s.Id == id)) throw new ArgumentException("Each speaker must have an independent identity.");
+            if (speakers.Concat(removedSpeakers).Any(s => s.Id == id)) throw new ArgumentException("Each speaker must have an independent identity.");
             speakers.Add(new Speaker(id, name));
         }
 
@@ -191,11 +200,21 @@ namespace Roundtime.Core
         {
             Tick();
             var s = speakers.FirstOrDefault(x => x.Id == id);
-            if (s == null) return;
+            if (s == null || s.Completed) return;
             bool active = ActiveSpeaker == s;
             bool paused = State == MeetingState.Paused;
             speakers.Remove(s);
+            removedSpeakers.Add(s);
             if (active) Advance(paused);
+        }
+
+        public void Restore(Guid id)
+        {
+            var speaker = removedSpeakers.FirstOrDefault(s => s.Id == id);
+            if (speaker == null) return;
+            removedSpeakers.Remove(speaker);
+            speakers.Add(speaker);
+            if (State == MeetingState.Finished) Advance(true);
         }
 
         public void Move(Guid id, int destinationIndex)

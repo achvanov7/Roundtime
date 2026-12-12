@@ -228,6 +228,36 @@ internal static class Program
             Check(m.State == MeetingState.Finished && m.ActiveSpeaker == null, "Finish empty meeting");
             m.Add("B"); m.Reset(); m.StartOrTogglePause(); Check(m.ActiveSpeaker.Name == "B", "Restart");
         });
+        Test("Restore appends the original speaker once without interrupting discussion", () => {
+            var c = new Clock();
+            var first = new Speaker("Alex");
+            var second = new Speaker(Guid.NewGuid(), "Alex", 45);
+            var third = new Speaker("Casey");
+            var m = new Meeting(() => c.Now, new[] { first, second, third }, new MeetingSettings());
+            m.Remove(second.Id);
+            m.Configure(new MeetingSettings());
+            m.StartOrTogglePause();
+            c.Now = 20; m.Discuss();
+            c.Now = 32; m.Restore(second.Id); m.Restore(second.Id); m.Tick();
+            Check(m.Speakers.SequenceEqual(new[] { first, third, second }) && m.RemovedSpeakers.Count == 0, "Restore by ID");
+            Check(m.ActiveSpeaker == first && m.State == MeetingState.Discussion, "Keep the active turn");
+            Near(70, m.PersonalRemaining); Near(588, m.SharedRemaining);
+            m.Next(); m.Next(); Near(45, m.PersonalRemaining);
+        });
+        Test("Restoring the last removed speaker reopens paused without replaying completed turns", () => {
+            var c = new Clock(); var m = Create(c, "A", "B");
+            var turns = new List<string>();
+            m.TurnCompleted += (speaker, overtime) => turns.Add(speaker.Name);
+            m.StartOrTogglePause(); m.Next();
+            var last = m.ActiveSpeaker;
+            c.Now = 100; m.Remove(last.Id);
+            c.Now = 200; m.Restore(last.Id);
+            c.Now = 300; m.Tick();
+            Check(m.State == MeetingState.Paused && m.ActiveSpeaker == last, "Wait for resume");
+            Near(590, m.SharedRemaining); Near(90, m.PersonalRemaining);
+            m.StartOrTogglePause(); m.Next();
+            Check(turns.SequenceEqual(new[] { "A", "B" }), "Record each turn once");
+        });
         Test("Duplicate names have independent identities", () => {
             var m = Create(new Clock(), "A", "A"); Check(m.Speakers[0].Id != m.Speakers[1].Id, "Unique IDs");
             m.StartOrTogglePause(); var id = m.ActiveSpeaker.Id; m.Next();
