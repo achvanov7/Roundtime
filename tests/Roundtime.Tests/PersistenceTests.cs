@@ -58,6 +58,25 @@ internal static class PersistenceTests
                 Check(error == null, "Atomic replacement succeeds: " + error);
                 Check(Names(store.Load(out notice).Teams[0]).SequenceEqual(Names(first)), "Replacement persisted");
             });
+            test("Existing teams default to active and retain personal time and history while inactive", () => {
+                string path = Path.Combine(folder, "availability.json");
+                var team = Guid.NewGuid();
+                var id = Guid.NewGuid();
+                File.WriteAllText(path, "{\"Teams\":[{\"Id\":\"" + team + "\",\"Name\":\"Team\",\"Members\":[" +
+                    "{\"Id\":\"" + id + "\",\"Name\":\"A\",\"PersonalSeconds\":45}]}]," +
+                    "\"OvertimeHistory\":[{\"SpeakerId\":\"" + id + "\",\"TeamId\":\"" + team + "\",\"Name\":\"A\"," +
+                    "\"CompletedTurns\":4,\"OvertimeTurns\":1}]}");
+                var store = new SettingsStore(path);
+                string notice; var config = store.Load(out notice);
+                Check(notice == null && config.Teams.Single().Members.Single().IsActive, "Include pre-existing members");
+                config.Teams[0].Members[0].IsActive = false;
+                Check(store.Save(config) == null, "Save absence");
+                var saved = store.Load(out notice);
+                var member = saved.Teams.Single().Members.Single();
+                Check(notice == null && !member.IsActive && member.Id == id && member.PersonalSeconds == 45, "Keep roster details");
+                var history = saved.OvertimeHistory.Single();
+                Check(history.SpeakerId == id && history.TeamId == team && history.OvertimeRate == 0.25m, "Keep rankings");
+            });
             test("Legacy rosters get distinct identities and start with empty overtime history", () => {
                 string path = Path.Combine(folder, "legacy.json");
                 File.WriteAllText(path, "{\"Names\":[\"A\",\"A\",\"B\"]}");

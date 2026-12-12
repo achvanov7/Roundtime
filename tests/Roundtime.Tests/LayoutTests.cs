@@ -89,6 +89,8 @@ internal static class LayoutTests
             Console.WriteLine("PASS Teams stay separate and Reset restores saved rosters after local queue changes");
             CheckRestoreSpeakers();
             Console.WriteLine("PASS Removed speakers can rejoin the current meeting without resetting the queue");
+            CheckRosterAvailability();
+            Console.WriteLine("PASS Roster availability persists and only affects new or unedited meetings");
             CheckSavedRosterRules();
             Console.WriteLine("PASS Saved-roster dragging and timer overrides carry through to new meetings");
             return 0;
@@ -308,6 +310,75 @@ internal static class LayoutTests
             finally { window.Close(); }
         }
         finally { File.Delete(settings); }
+    }
+
+    private static void CheckRosterAvailability()
+    {
+        string settings = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "availability-" + Guid.NewGuid().ToString("N") + ".json");
+        File.WriteAllText(settings, "{\"Names\":[\"Avery\",\"Morgan\"]}");
+        try
+        {
+            var window = new MainWindow(settings).Window;
+            try
+            {
+                var queue = (ListBox)window.FindName("SpeakerList");
+                var first = ((QueueEntry)queue.Items[0]).Id;
+                var tabs = (TabControl)window.FindName("WorkspaceTabs");
+                tabs.SelectedItem = window.FindName("TeamsTab");
+                Arrange((FrameworkElement)window.Content, 640, 440);
+                ToggleActive(window, 0, true);
+                AssertQueue(queue, "Morgan");
+                ToggleActive(window, 1, true);
+                AssertQueue(queue);
+                if (((Button)window.FindName("StartButton")).IsEnabled ||
+                    ((ComboBox)window.FindName("RemovedSpeakers")).Items.Count != 0)
+                    throw new Exception("Inactive speakers should be excluded from Start and Restore.");
+                ToggleActive(window, 0, false);
+                AssertQueue(queue, "Avery");
+                if (((QueueEntry)queue.Items[0]).Id != first) throw new Exception("Reactivation must preserve identity.");
+                ClickButton(window, "StartButton");
+                ToggleActive(window, 0, true);
+                ToggleActive(window, 1, false);
+                AssertQueue(queue, "Avery");
+                if (!((TextBlock)window.FindName("MemberSaveStatus")).Text.Contains("Reset"))
+                    throw new Exception("Explain when a saved availability change takes effect.");
+                ClickButton(window, "NextButton");
+                ClickButton(window, "ResetButton");
+                AssertQueue(queue, "Morgan");
+            }
+            finally { window.Close(); }
+
+            var reopened = new MainWindow(settings).Window;
+            try
+            {
+                var queue = (ListBox)reopened.FindName("SpeakerList");
+                AssertQueue(queue, "Morgan");
+                queue.SelectedIndex = 0;
+                ClickButton(reopened, "RemoveButton");
+                ((TabControl)reopened.FindName("WorkspaceTabs")).SelectedItem = reopened.FindName("TeamsTab");
+                Arrange((FrameworkElement)reopened.Content, 1132, 740);
+                ToggleActive(reopened, 0, false);
+                AssertQueue(queue);
+                ClickButton(reopened, "RestoreButton");
+                AssertQueue(queue, "Morgan");
+                ClickButton(reopened, "ResetButton");
+                AssertQueue(queue, "Avery", "Morgan");
+            }
+            finally { reopened.Close(); }
+        }
+        finally { File.Delete(settings); }
+    }
+
+    private static void ToggleActive(Window window, int index, bool expected)
+    {
+        var roster = (ListBox)window.FindName("RosterList");
+        roster.ScrollIntoView(roster.Items[index]);
+        roster.UpdateLayout();
+        var row = (ListBoxItem)roster.ItemContainerGenerator.ContainerFromIndex(index);
+        var check = FindDescendant<CheckBox>(row, box => box.Name == "MemberActive");
+        if (check == null || check.IsChecked != expected) throw new Exception("Show saved availability on each roster row.");
+        check.SetCurrentValue(CheckBox.IsCheckedProperty, !expected);
+        check.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent, check));
     }
 
     private static void CheckSavedRosterRules()

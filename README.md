@@ -19,6 +19,8 @@ Recent builds are also available under **Artifacts** on successful runs. [Window
 
 Reorder or remove speakers in **Meeting** for the current standup. To bring someone back, choose their name below the queue and select **Restore**. They rejoin at the end with their full personal time. If the meeting already finished, select **Resume** to continue. **Reset** reloads the saved roster from **Teams**.
 
+For longer absences, clear **Active** beside a speaker in **Teams**. Roundtime saves the change immediately and keeps their place in the roster, personal time, and rankings. Check **Active** again when they return. If you already started or edited the meeting queue, the change takes effect after **Reset**.
+
 ## Settings and rankings
 
 - **Rules & rankings** lets you change timer lengths, keep the window on top, and see how often each speaker runs out of time.

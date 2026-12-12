@@ -228,11 +228,14 @@ namespace Roundtime.App
         {
             var team = MeetingTeam;
             Control<TextBlock>("EmptyQueueTitle").Text = team == null ? "Choose a team" : "No speakers in this queue";
-            Control<TextBlock>("EmptyQueueHint").Text = meeting.RemovedSpeakers.Count > 0
-                ? "Choose a removed speaker below and select Restore."
-                : team != null && team.Members.Count > 0
-                ? "Reset to reload this team's roster."
-                : "Manage saved rosters in the Teams tab.";
+            string hint = "Manage saved rosters in the Teams tab.";
+            if (meeting.RemovedSpeakers.Count > 0)
+                hint = "Choose a removed speaker below and select Restore.";
+            else if (team != null && team.Members.Count > 0)
+                hint = team.Members.Any(member => member.IsActive)
+                    ? "Reset to reload this team's roster."
+                    : "Select Active for a speaker in the Teams tab.";
+            Control<TextBlock>("EmptyQueueHint").Text = hint;
         }
 
         private void UpdateQueueButtons()

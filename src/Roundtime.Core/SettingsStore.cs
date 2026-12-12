@@ -153,7 +153,7 @@ namespace Roundtime.Core
                     if (member == null || member.Id == Guid.Empty || !memberIds.Add(member.Id))
                         throw new ArgumentException("Each saved speaker must have an independent identity.");
                     copy.Members.Add(new RosterMember {
-                        Id = member.Id, Name = Speaker.ValidateName(member.Name),
+                        Id = member.Id, Name = Speaker.ValidateName(member.Name), IsActive = member.IsActive,
                         PersonalSeconds = MeetingSettings.ValidatePersonalOverride(member.PersonalSeconds)
                     });
                 }

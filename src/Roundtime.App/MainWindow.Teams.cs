@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Roundtime.Core;
@@ -40,6 +41,7 @@ namespace Roundtime.App
             };
             var roster = Control<ListBox>("RosterList");
             roster.SelectionChanged += delegate { UpdateRosterControls(); };
+            roster.AddHandler(CheckBox.ClickEvent, new RoutedEventHandler(SaveAvailability));
             new SpeakerListDrag<RosterMember>(roster, dragFeedback, member => member.Id, member => member.Name,
                 member => true, (source, target) => MoveMember(source, roster.Items.IndexOf(target)));
             Control<Button>("AddTeamButton").Click += delegate { SaveTeam(false); };
@@ -62,7 +64,7 @@ namespace Roundtime.App
         private void LoadMeetingRoster()
         {
             var team = MeetingTeam;
-            var roster = team == null ? Enumerable.Empty<RosterMember>() : team.Members;
+            var roster = team == null ? Enumerable.Empty<RosterMember>() : team.Members.Where(member => member.IsActive);
             meetingRosterMembers = roster.ToDictionary(member => member.Id);
             meeting = new Meeting(() => clock.Elapsed.TotalSeconds,
                 roster.Select(member => new Speaker(member.Id, member.Name, member.PersonalSeconds)), configuration.Settings);
@@ -236,17 +238,28 @@ namespace Roundtime.App
             if (record != null) record.Name = name;
             RenderOvertimeHistory();
             if (SaveRoster(team, member))
-            {
-                string message = personalSeconds.HasValue ? "Saved " + FormatSetting(personalSeconds.Value) + "." : "Saved the meeting default.";
-                if (team.Id == configuration.SelectedTeamId && (meeting.HasStarted || queueEdited))
-                    message += " Applies after Reset.";
-                Control<TextBlock>("MemberSaveStatus").Text = message;
-            }
+                ShowMemberStatus(team, personalSeconds.HasValue ? "Saved " + FormatSetting(personalSeconds.Value) + "." : "Saved the meeting default.");
             if (!update)
             {
                 input.Focus();
                 input.SelectAll();
             }
+        }
+
+        private void SaveAvailability(object sender, RoutedEventArgs e)
+        {
+            var check = e.OriginalSource as CheckBox;
+            var team = EditingTeam;
+            if (check == null || check.Name != "MemberActive" || team == null) return;
+            if (ApplyRoster(team))
+                ShowMemberStatus(team, check.IsChecked == true ? "Speaker enabled." : "Speaker disabled.");
+        }
+
+        private void ShowMemberStatus(TeamRoster team, string message)
+        {
+            if (team.Id == configuration.SelectedTeamId && (meeting.HasStarted || queueEdited))
+                message += " Applies after Reset.";
+            Control<TextBlock>("MemberSaveStatus").Text = message;
         }
 
         private Guid? FindReturningSpeaker(TeamRoster team, string name)
@@ -282,6 +295,11 @@ namespace Roundtime.App
         private bool SaveRoster(TeamRoster team, RosterMember selected)
         {
             RefreshRoster(selected);
+            return ApplyRoster(team);
+        }
+
+        private bool ApplyRoster(TeamRoster team)
+        {
             if (team.Id == configuration.SelectedTeamId && meeting.State == MeetingState.Ready && !queueEdited)
                 LoadMeetingRoster();
             else if (team.Id == configuration.SelectedTeamId)
