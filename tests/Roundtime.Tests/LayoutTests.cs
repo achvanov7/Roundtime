@@ -24,6 +24,11 @@ internal static class LayoutTests
     {
         try
         {
+            CheckMeetingFits();
+            CheckQueueLabels();
+            CheckCompactFocus();
+            CheckRankingFilter();
+            CheckNamesakeLabels();
             Window window;
             using (var input = File.OpenRead(args[0])) window = (Window)XamlReader.Load(input);
             if (window.MinWidth > 640 || window.MinHeight > 480)
@@ -69,7 +74,7 @@ internal static class LayoutTests
                     throw new Exception(name + " clips the longest supported duration.");
             }
             Console.WriteLine("PASS Duration fields show the longest supported values without horizontal scrolling");
-            var table = (DataGrid)window.FindName("OvertimeTable");
+            var table = (ItemsControl)window.FindName("OvertimeTable");
             table.ItemsSource = new[] { new { Name = "Avery", TeamName = "Engineering", OvertimeRate = 0.25m, OvertimeTurns = 1, CompletedTurns = 4 } };
             table.Visibility = Visibility.Visible;
             ((TextBlock)window.FindName("EmptyOvertimeHistory")).Visibility = Visibility.Collapsed;
@@ -81,6 +86,13 @@ internal static class LayoutTests
             CheckReachable(window, root, (ScrollViewer)settingsTab.Content,
                 "SoundCheck", "OvertimeSoundPicker", "VolumeSlider", "TestSoundButton", "ThemePicker");
             Console.WriteLine("PASS Sound and theme settings are reachable in a small work area");
+            CheckFocusTransitions();
+            CheckHolidayFocus();
+            CheckFocusArt();
+            CheckThemeHover();
+            CheckTimerCues();
+            CheckThemeContrast();
+            CheckBrandMark();
             CheckPreferences();
             Console.WriteLine("PASS Themes apply immediately and alert preferences survive relaunch");
             CheckAlertAudio();
@@ -105,6 +117,483 @@ internal static class LayoutTests
         root.UpdateLayout();
     }
 
+    private static void WithMeeting(string json, Action<MainWindow> check, Func<double> clock = null)
+    {
+        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Guid.NewGuid() + ".json");
+        File.WriteAllText(path, json);
+        try
+        {
+            var app = new MainWindow(path, clock);
+            var window = app.Window;
+            try { check(app); }
+            finally { window.Close(); }
+        }
+        finally { File.Delete(path); }
+    }
+
+    private static void CheckQueueLabels()
+    {
+        WithMeeting("{\"Names\":[\"Alex\",\"Sam\",\"Casey\"]}", app => {
+            var window = app.Window;
+            var queue = (ListBox)window.FindName("SpeakerList");
+            Action<string> check = first => {
+                var labels = queue.Items.Cast<QueueEntry>().Select(row => row.Status);
+                if (!labels.SequenceEqual(new[] { first, "Next", "Waiting" }))
+                    throw new Exception("Expected " + first + " at the front of the queue, got " + string.Join(", ", labels));
+            };
+            check("First up");
+            queue.SelectedIndex = 1;
+            ClickButton(window, "UpButton");
+            AssertQueue(queue, "Sam", "Alex", "Casey");
+            check("First up");
+            ClickButton(window, "StartButton");
+            check("Now");
+        });
+        Console.WriteLine("PASS First up follows queue edits and becomes Now when the meeting starts");
+    }
+
+    private static void CheckMeetingFits()
+    {
+        WithMeeting("{\"Names\":[\"Avery\",\"Avery\",\"Casey\",\"D\",\"E\",\"F\"],\"Settings\":{\"PersonalSeconds\":3600,\"SharedSeconds\":14400}}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            var view = (ScrollViewer)((TabItem)window.FindName("MeetingTab")).Content;
+            foreach (var size in new[] { new Size(624,300), new Size(640,440), new Size(800,600), new Size(960,540),
+                new Size(1007,659), new Size(1008,660), new Size(1080,660), new Size(1132,740), new Size(1440,900) })
+            {
+                Arrange(root, size.Width, size.Height);
+                var presenter = (ScrollContentPresenter)view.Template.FindName("PART_ScrollContentPresenter", view);
+                foreach (string name in new[] { "PersonalTime", "SharedTime", "CurrentName", "StartButton", "DiscussButton", "NextButton", "PhaseLabel" })
+                {
+                    var item = (FrameworkElement)window.FindName(name);
+                    if (item == null || item.ActualWidth == 0 || !new Rect(presenter.RenderSize).Contains(
+                        item.TransformToAncestor(presenter).TransformBounds(new Rect(item.RenderSize))))
+                        throw new Exception(name + " is not visible without scrolling at " + size);
+                }
+                var digits = (TextBlock)window.FindName("PersonalTime");
+                if (digits.TransformToAncestor(root).TransformBounds(new Rect(digits.RenderSize)).Height < 42)
+                    throw new Exception("Countdown collapsed at " + size);
+                if (size.Width == 1080)
+                {
+                    var list = (ListBox)window.FindName("SpeakerList");
+                    var fifth = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(4);
+                    if (fifth == null || fifth.TranslatePoint(new Point(), list).Y + fifth.ActualHeight > list.ActualHeight)
+                        throw new Exception("Five speakers should fit.");
+                }
+            }
+            Arrange(root, 640, 440);
+            ClickButton(window, "QueueToggle");
+            root.UpdateLayout();
+            CheckReachable(window, root, view, "SpeakerList", "RemoveButton");
+            ClickButton(window, "QueueToggle");
+            var next = (TextBlock)window.FindName("UpNext");
+            if (!next.Text.Contains("Avery")) throw new Exception("Namesakes must be separate turns.");
+            ClickButton(window, "StartButton");
+            ClickButton(window, "NextButton");
+            if (!next.Text.Contains("Casey")) throw new Exception("Up next did not advance.");
+            ClickButton(window, "DiscussButton");
+            ClickButton(window, "StartButton");
+            Arrange(root, 640, 440);
+            if (!next.Text.Contains("Casey") || view.ScrollableHeight > 0 || view.ScrollableWidth > 0)
+                throw new Exception("Paused discussion should retain a visible next speaker.");
+        });
+        WithMeeting("{}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            Arrange(root, 640, 440);
+            ClickButton(window, "QueueToggle");
+            CheckQueueScroll(window, root, (ScrollViewer)((TabItem)window.FindName("MeetingTab")).Content, 640, 440);
+        });
+        Console.WriteLine("PASS Meeting fits without panning and previews the next speaker");
+    }
+
+    private static void CheckCompactFocus()
+    {
+        WithMeeting("{\"Names\":[\"Alex\",\"Sam\"]}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            Arrange(root, 640, 440);
+            ClickButton(window, "QueueToggle");
+            var queue = (FrameworkElement)window.FindName("QueuePanel");
+            var notice = (FrameworkElement)window.FindName("NoticeBorder");
+            using (var source = new HwndSource(new HwndSourceParameters("Roundtime focus input") { WindowStyle = 0 }))
+            {
+                Action<Key> press = key => window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) {
+                    RoutedEvent = Keyboard.PreviewKeyDownEvent
+                });
+                press(Key.F11);
+                press(Key.Escape);
+                if (window.WindowStyle == WindowStyle.None || queue.Visibility != Visibility.Visible)
+                    throw new Exception("Escape should restore the open compact queue when leaving Focus.");
+                notice.Visibility = Visibility.Visible;
+                press(Key.F11);
+                Arrange(root, 1280, 720);
+                if (notice.Visibility == Visibility.Visible) throw new Exception("Focus exposed private notices.");
+                press(Key.F11);
+                Arrange(root, 640, 440);
+                if (notice.Visibility != Visibility.Visible || queue.Visibility != Visibility.Visible)
+                    throw new Exception("Restore outstanding notices and the compact queue after leaving Focus.");
+            }
+        });
+        Console.WriteLine("PASS F11 and Escape preserve the compact queue and defer private notices");
+    }
+
+    private static void CheckNamesakeLabels()
+    {
+        var config = new SavedConfiguration();
+        var team = config.Teams.Single();
+        foreach (var id in new[] { team.Id, team.Id, Guid.NewGuid() })
+            config.OvertimeHistory.Add(new OvertimeRecord { SpeakerId = Guid.NewGuid(), TeamId = id,
+                TeamName = team.Name, Name = "Alex", CompletedTurns = 2, OvertimeTurns = 1 });
+        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Guid.NewGuid() + ".json");
+        try
+        {
+            if (new SettingsStore(path).Save(config) != null) throw new Exception("Save namesake fixture");
+            var window = new MainWindow(path).Window;
+            try
+            {
+                ((TabControl)window.FindName("WorkspaceTabs")).SelectedItem = window.FindName("RulesTab");
+                var list = (ListBox)window.FindName("OvertimeTable");
+                Arrange((FrameworkElement)window.Content, 1080, 660);
+                var labels = Enumerable.Range(0, 3).Select(i => {
+                    var item = (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(i);
+                    var name = FindDescendant<TextBlock>(item, label => label.Text.StartsWith("Alex"));
+                    var group = FindDescendant<TextBlock>(item, label => label.Text.StartsWith(team.Name));
+                    return name.Text + " " + group.Text;
+                }).ToList();
+                if (labels.Distinct().Count() != 3) throw new Exception("Current and former namesakes need distinct ranking labels.");
+            }
+            finally { window.Close(); }
+        }
+        finally { File.Delete(path); }
+    }
+
+    private static void CheckRankingFilter()
+    {
+        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Guid.NewGuid() + ".json");
+        var settings = new SavedConfiguration();
+        var first = settings.Teams.Single();
+        first.Members.Add(new RosterMember { Id = Guid.NewGuid(), Name = "Avery" });
+        var second = new TeamRoster { Id = Guid.NewGuid(), Name = "Design" };
+        settings.Teams.Add(second);
+        settings.Teams.Add(new TeamRoster { Id = Guid.NewGuid(), Name = "No turns" });
+        settings.OvertimeHistory.Add(new OvertimeRecord { SpeakerId = first.Members[0].Id, TeamId = first.Id, Name = "Avery", CompletedTurns = 2, OvertimeTurns = 1 });
+        settings.OvertimeHistory.Add(new OvertimeRecord { SpeakerId = Guid.NewGuid(), TeamId = second.Id, Name = "Avery", CompletedTurns = 20, OvertimeTurns = 10 });
+        settings.OvertimeHistory.Add(new OvertimeRecord { SpeakerId = Guid.NewGuid(), TeamId = Guid.NewGuid(), TeamName = "Old team", Name = "Morgan", CompletedTurns = 4, OvertimeTurns = 0 });
+        if (new SettingsStore(path).Save(settings) != null) throw new Exception("Could not save ranking fixture");
+        try
+        {
+            var window = new MainWindow(path).Window;
+            try
+            {
+                string original = File.ReadAllText(path);
+                ClickButton(window, "StartButton");
+                ((TabControl)window.FindName("WorkspaceTabs")).SelectedItem = window.FindName("RulesTab");
+                var filter = (ComboBox)window.FindName("RankingFilter");
+                var table = (ItemsControl)window.FindName("OvertimeTable");
+                if (filter == null || table.Items.Count != 3) throw new Exception("Rankings need an independent team filter.");
+                Action<int, string, string> verify = (index, team, counts) => {
+                    filter.SelectedIndex = index;
+                    Arrange((FrameworkElement)window.Content, 640, 440);
+                    if (table.Items.Count != 1) throw new Exception("Filter merged names or selected the wrong team");
+                    var item = (FrameworkElement)table.ItemContainerGenerator.ContainerFromIndex(0);
+                    if (FindDescendant<TextBlock>(item, label => label.Text == team) == null ||
+                        FindDescendant<TextBlock>(item, label => label.Text.Contains(counts)) == null ||
+                        FindDescendant<ProgressBar>(item, bar => bar.Value == (index == 4 ? 0 : .5)) == null)
+                        throw new Exception("Incorrect rate, team or count for " + team);
+                };
+                verify(1, first.Name, "1 / 2");
+                verify(2, second.Name, "10 / 20");
+                verify(4, "Old team", "0 / 4");
+                filter.SelectedIndex = 3;
+                if (table.Items.Count != 0 || ((TextBlock)window.FindName("EmptyOvertimeHistory")).Visibility != Visibility.Visible)
+                    throw new Exception("No-turn team needs its own empty state.");
+                filter.SelectedIndex = 0;
+                if (table.Items.Count != 3 || File.ReadAllText(path) != original ||
+                    ((TeamRoster)((ComboBox)window.FindName("MeetingTeam")).SelectedItem).Id != first.Id)
+                    throw new Exception("Filter changed the meeting, history or stored data.");
+            }
+            finally { window.Close(); }
+        }
+        finally { File.Delete(path); }
+        Console.WriteLine("PASS Ranking filters preserve live teams and show exact namesake and archived counts");
+    }
+
+    private static void CheckHolidayFocus()
+    {
+        double time = 0;
+        WithMeeting("{\"Names\":[\"Maya\",\"Sam\"],\"Theme\":3}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            var bauble = (FrameworkElement)window.FindName("HolidayBauble");
+            if (bauble == null) throw new Exception("Missing Christmas Focus ornament.");
+            Arrange(root, 1280, 720);
+            ClickButton(window, "StartButton");
+            ClickButton(window, "FocusButton");
+            time = 30;
+            app.RefreshMeeting();
+            Arrange(root, 1280, 720);
+            var arc = (System.Windows.Shapes.Path)window.FindName("RingArc");
+            if ((bauble.Visibility == Visibility.Visible) == SystemParameters.HighContrast || arc.Data == null)
+                throw new Exception("The ornament should preserve progress and respect Windows high contrast.");
+            if (!SystemParameters.HighContrast)
+            {
+                foreach (string timer in new[] { "PersonalTime", "SharedTime" })
+                {
+                    if (timer == "SharedTime") ClickButton(window, "DiscussButton");
+                    Arrange(root, 1920, 1080);
+                    var digits = (TextBlock)window.FindName(timer);
+                    var center = digits.TranslatePoint(new Point(digits.ActualWidth / 2, digits.ActualHeight / 2), arc);
+                    if (Math.Abs(center.X - 200) > 2 || Math.Abs(center.Y - 200) > 2)
+                        throw new Exception("Center the active countdown in the bauble, excluding its hanger.");
+                }
+            }
+            Arrange(root, 640, 440);
+            if (bauble.Visibility == Visibility.Visible)
+                throw new Exception("Keep the compact line free of ornaments.");
+            ClickButton(window, "ExitFocusButton");
+            ((ListBox)window.FindName("ThemePicker")).SelectedValue = ColorTheme.Classic;
+            ClickButton(window, "FocusButton");
+            Arrange(root, 1280, 720);
+            if (bauble.Visibility == Visibility.Visible || arc.Data == null)
+                throw new Exception("Classic should retain the countdown ring without the bauble.");
+        }, () => time);
+        Console.WriteLine("PASS Christmas Focus decorates both countdowns and preserves the compact and Classic views");
+    }
+
+    private static void CheckFocusArt()
+    {
+        WithMeeting("{\"Names\":[\"Alex\",\"Sam\"]}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            var scenery = (Border)window.FindName("FocusScenery");
+            var dial = (Border)window.FindName("ClassicDial");
+            var picker = (ListBox)window.FindName("ThemePicker");
+            Arrange(root, 1280, 720);
+            if (scenery.IsHitTestVisible || scenery.Background != null)
+                throw new Exception("Focus scenery must be decorative and absent in Meeting.");
+            var flake = (Geometry)window.Resources["Flake"];
+            ClickButton(window, "FocusButton");
+            foreach (ColorTheme theme in Enum.GetValues(typeof(ColorTheme)))
+            {
+                picker.SelectedValue = theme;
+                Arrange(root, 1280, 720);
+                bool classic = theme == ColorTheme.Classic;
+                Func<bool, Brush> create = animate => classic ? FocusArt.MakeDial(animate)
+                    : FocusArt.Background(theme, new Size(1280, 720), animate, flake);
+                if (!create(false).IsFrozen || create(true).CanFreeze)
+                    throw new Exception("Expected distinct still and animated artwork for " + theme);
+                if ((dial.Background != null) != (classic && !SystemParameters.HighContrast) ||
+                    (scenery.Background != null) != (!classic && !SystemParameters.HighContrast))
+                    throw new Exception("Incorrect Focus decorations for " + theme);
+                if (SystemParameters.HighContrast) continue;
+                var target = classic ? dial : scenery;
+                var art = (DrawingBrush)target.Background;
+                if (art.IsFrozen == SystemParameters.ClientAreaAnimation || art.Drawing.Bounds.IsEmpty)
+                    throw new Exception("Focus motion must follow Windows settings for " + theme);
+                app.RefreshMeeting();
+                if (art != target.Background) throw new Exception("Refreshing the timer restarted Focus scenery.");
+            }
+            picker.SelectedValue = ColorTheme.Holiday;
+            Arrange(root, 640, 440);
+            ClickButton(window, "ExitFocusButton");
+            if (scenery.Background != null || dial.Background != null)
+                throw new Exception("Leaving Focus should release the animated artwork.");
+        });
+        Console.WriteLine("PASS Focus details follow the theme, motion preferences and exit");
+    }
+
+    private static void CheckThemeHover()
+    {
+        WithMeeting("{\"Names\":[\"Alex\",\"Sam\"],\"Theme\":5}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            var picker = (ListBox)window.FindName("ThemePicker");
+            var sound = (ComboBox)window.FindName("OvertimeSoundPicker");
+            ((TabItem)window.FindName("SettingsTab")).IsSelected = true;
+            Arrange(root, 1080, 660);
+            string originalSound = sound.Text;
+            var originalPalette = window.Background;
+            Action<ListBoxItem, RoutedEvent> hover = (card, action) => {
+                card.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = action });
+                root.UpdateLayout();
+            };
+            for (int i = 0; i < picker.Items.Count; i++)
+            {
+                var card = (ListBoxItem)picker.ItemContainerGenerator.ContainerFromIndex(i);
+                var host = (Decorator)card.Template.FindName("PreviewHost", card);
+                var size = card.RenderSize;
+                if (host.Child != null) throw new Exception("Idle theme cards should not run previews.");
+                hover(card, Mouse.MouseEnterEvent);
+                if (card.RenderSize != size || host.IsHitTestVisible || (ColorTheme)picker.SelectedValue != ColorTheme.Midnight ||
+                    window.Background != originalPalette || sound.Text != originalSound)
+                    throw new Exception("Previewing a theme must preserve card layout, selection, palette and audio.");
+                if (SystemParameters.HighContrast)
+                {
+                    if (host.Child != null) throw new Exception("Hide previews in high contrast.");
+                }
+                else
+                {
+                    var layer = FindDescendant<Border>(host, border => border.Background is DrawingBrush);
+                    if (layer == null || layer.Background.IsFrozen == SystemParameters.ClientAreaAnimation)
+                        throw new Exception("Missing Focus preview or incorrect motion for theme " + i);
+                    var ornament = FindDescendant<Canvas>(host, canvas => canvas.Height == 468);
+                    if ((ornament != null) != (i == (int)ColorTheme.Holiday))
+                        throw new Exception("Only the Christmas card should preview a bauble.");
+                }
+                if (i == picker.Items.Count - 1) ((TabItem)window.FindName("MeetingTab")).IsSelected = true;
+                else hover(card, Mouse.MouseLeaveEvent);
+                if (host.Child != null) throw new Exception("Leaving a card or Settings should release its preview.");
+            }
+        });
+        Console.WriteLine("PASS Hover previews show Focus art without selecting a theme or changing sound");
+    }
+
+    private static void CheckFocusTransitions()
+    {
+        double time = 0;
+        WithMeeting("{\"Names\":[\"Alex\",\"Sam\"],\"Settings\":{\"PersonalSeconds\":1,\"SharedSeconds\":2,\"SoundEnabled\":false}}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            Arrange(root, 1280, 720);
+            if (window.FindName("FocusButton") == null) throw new Exception("Meeting needs a Focus action.");
+            var meeting = (Meeting)typeof(MainWindow).GetField("meeting", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(app);
+            int alerts = 0;
+            meeting.Alert += kind => alerts++;
+            var style = window.WindowStyle;
+            var resize = window.ResizeMode;
+            var topmost = window.Topmost;
+            Action toggle = () => {
+                var state = meeting.State;
+                var speaker = meeting.ActiveSpeaker;
+                double personal = meeting.PersonalRemaining, shared = meeting.SharedRemaining;
+                ClickButton(window, "FocusButton");
+                Arrange(root, 1280, 720);
+                if (window.WindowStyle != WindowStyle.None || ((FrameworkElement)window.FindName("QueuePanel")).Visibility != Visibility.Collapsed ||
+                    ((FrameworkElement)window.FindName("ResetButton")).Visibility != Visibility.Collapsed ||
+                    (shared >= 0 && ((FrameworkElement)window.FindName("RingHost")).Visibility != Visibility.Visible))
+                    throw new Exception("Focus should show the ring and hide queue and reset at " + state + " shared=" + shared + " ring=" + ((FrameworkElement)window.FindName("RingHost")).Visibility);
+                if (meeting.Phase == MeetingState.Discussion && shared < 0 && ((System.Windows.Shapes.Path)window.FindName("RingArc")).Data != null)
+                    throw new Exception("Overtime ring must be empty.");
+                if (((TabItem)window.FindName("TeamsTab")).IsEnabled) throw new Exception("Hidden tabs still accessible.");
+                Arrange(root, 640, 440);
+                if (((ProgressBar)window.FindName("PersonalProgress")).Visibility != Visibility.Visible)
+                    throw new Exception("Short Focus windows must keep a visible progress line.");
+                ClickButton(window, "ExitFocusButton");
+                Arrange(root, 1280, 720);
+                if (window.WindowStyle != style || window.ResizeMode != resize || window.Topmost != topmost ||
+                    meeting.State != state || meeting.ActiveSpeaker != speaker || personal != meeting.PersonalRemaining || shared != meeting.SharedRemaining)
+                    throw new Exception("Switching view changed the window, active speaker or timer.");
+            };
+            toggle();
+            ClickButton(window, "StartButton");
+            toggle();
+            ClickButton(window, "DiscussButton");
+            ClickButton(window, "StartButton");
+            toggle();
+            ClickButton(window, "ReturnButton");
+            toggle();
+            ClickButton(window, "StartButton");
+            ClickButton(window, "FocusButton");
+            time = 4;
+            app.RefreshMeeting();
+            ClickButton(window, "ExitFocusButton");
+            toggle();
+            app.RefreshMeeting();
+            if (alerts != 2 || meeting.SharedRemaining != -1) throw new Exception("Focus changed expiry behavior.");
+            ClickButton(window, "NextButton");
+            ClickButton(window, "NextButton");
+            toggle();
+        }, () => time);
+        Console.WriteLine("PASS Focus preserves the meeting and alerts through pause, expiry and finish");
+    }
+
+    private static void CheckTimerCues()
+    {
+        double time = 0;
+        WithMeeting("{\"Names\":[\"Sam\"],\"Settings\":{\"PersonalSeconds\":90,\"SharedSeconds\":18,\"SoundEnabled\":false}}", app => {
+            var window = app.Window;
+            var phase = (TextBlock)window.FindName("PhaseLabel");
+            ClickButton(window, "StartButton");
+            if (phase.Text != "Speaking") throw new Exception("Unexpected initial warning");
+            Action<double, string> expect = (now, label) => {
+                time = now;
+                app.RefreshMeeting();
+                if (!phase.Text.Contains(label)) throw new Exception("Expected " + label + " at " + now + " but saw " + phase.Text);
+            };
+            expect(75, "Wrap up");
+            expect(85, "Ending soon");
+            expect(90, "Discussion");
+            expect(104, "Discussion");
+            expect(105, "Wrap up");
+            expect(107, "Ending soon");
+            ClickButton(window, "StartButton");
+            if (phase.Text != "Paused · Discussion") throw new Exception("Paused warning");
+            ClickButton(window, "StartButton");
+            expect(109, "Shared overtime");
+            if (((TextBlock)window.FindName("SharedTime")).Text != "−00:01")
+                throw new Exception("Signed overtime must remain visible");
+        }, () => time);
+        Console.WriteLine("PASS Warnings scale with each budget and pause freezes the phase");
+    }
+
+    private static double Luminance(Color color)
+    {
+        Func<byte, double> linear = channel => channel <= 10 ? channel / 3294.6 : Math.Pow((channel / 255.0 + 0.055) / 1.055, 2.4);
+        return linear(color.R) * .2126 + linear(color.G) * .7152 + linear(color.B) * .0722;
+    }
+
+    private static void CheckThemeContrast()
+    {
+        WithMeeting("{}", app => {
+            var window = app.Window;
+            var picker = (System.Windows.Controls.Primitives.Selector)window.FindName("ThemePicker");
+            Action<string, string> check = (text, background) => {
+                double fg = Luminance(((SolidColorBrush)window.FindResource(text)).Color);
+                double bg = Luminance(((SolidColorBrush)window.FindResource(background)).Color);
+                if ((Math.Max(fg, bg) + .05) / (Math.Min(fg, bg) + .05) < 4.5)
+                    throw new Exception(picker.SelectedItem + " insufficient contrast for " + text + " on " + background);
+            };
+            for (int i = picker.Items.Count - 1; i >= 0; i--)
+            {
+                picker.SelectedIndex = i;
+                check("Muted", "HoverBrush");
+                check("Muted", "SelectionBrush");
+                check("TextBrush", "SurfaceBrush");
+                check("AccentBrush", "ActiveBrush");
+                check("OnAccentBrush", "AccentBrush");
+                check("TimerTextBrush", "TimerFaceBrush");
+                check("WarningBrush", "TimerFaceBrush");
+                check("UrgentBrush", "TimerFaceBrush");
+            }
+        });
+        Console.WriteLine("PASS Theme contrast for timers, warnings and controls");
+    }
+
+    private static void CheckBrandMark()
+    {
+        WithMeeting("{\"Theme\":5}", app => {
+            var window = app.Window;
+            var picker = (ListBox)window.FindName("ThemePicker");
+            var image = (DrawingImage)((Image)window.FindName("BrandMark")).Source;
+            var parts = ((DrawingGroup)image.Drawing).Children.Cast<GeometryDrawing>().ToArray();
+            Action check = () => {
+                if (parts[1].Brush != window.FindResource("CanvasBrush") ||
+                    parts[2].Pen.Brush != window.FindResource("AccentBrush") ||
+                    parts[3].Pen.Brush != window.FindResource("AccentBrush") ||
+                    parts[4].Pen.Brush != window.FindResource("TextBrush"))
+                    throw new Exception("Header logo does not match " + picker.SelectedValue);
+            };
+            check();
+            foreach (ColorTheme theme in Enum.GetValues(typeof(ColorTheme)))
+            {
+                picker.SelectedValue = theme;
+                check();
+            }
+        });
+        Console.WriteLine("PASS Header logo follows the saved theme and live palette changes");
+    }
+
     private static void CheckPreferences()
     {
         string settings = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "preferences-" + Guid.NewGuid().ToString("N") + ".json");
@@ -116,30 +605,48 @@ internal static class LayoutTests
             try
             {
                 var sound = (ComboBox)window.FindName("OvertimeSoundPicker");
-                var theme = (ComboBox)window.FindName("ThemePicker");
+                var theme = (ListBox)window.FindName("ThemePicker");
                 var volume = (Slider)window.FindName("VolumeSlider");
                 var enabled = (CheckBox)window.FindName("SoundCheck");
-                if (sound.Items.Count != 4 || theme.Items.Count != 4 || volume.Minimum != 0 || volume.Maximum != 100 ||
-                    sound.SelectedIndex != 0 || theme.SelectedIndex != 0 || volume.Value != 100 || enabled.IsChecked != true)
-                    throw new Exception("Existing rosters should open with the original sound and theme at full volume.");
+                if (sound.Items.Count != Enum.GetValues(typeof(OvertimeSound)).Length || theme.Items.Count != 6 ||
+                    volume.Minimum != 0 || volume.Maximum != 100 || (OvertimeSound)sound.SelectedValue != OvertimeSound.MatchTheme ||
+                    theme.SelectedIndex != 0 || volume.Value != 100 || enabled.IsChecked != true)
+                    throw new Exception("When no sound has been chosen, follow the theme at full volume.");
+                var names = new[] { "Clock chime", "Birdsong", "Petal harp", "Jingle Bells", "Sunbeam", "Starlight" };
+                for (int i = 0; i < names.Length; i++)
+                {
+                    theme.SelectedIndex = i;
+                    if ((OvertimeSound)sound.SelectedValue != OvertimeSound.MatchTheme || !sound.Text.EndsWith(names[i]))
+                        throw new Exception("The sound picker should display the matching alert for " + theme.SelectedValue);
+                }
+                theme.SelectedValue = ColorTheme.Classic;
+                sound.SelectedValue = OvertimeSound.Classic;
 
                 var classic = ((SolidColorBrush)window.Background).Color;
                 theme.SelectedIndex = 1;
                 var forest = ((SolidColorBrush)window.Background).Color;
                 theme.SelectedIndex = 2;
                 var plum = ((SolidColorBrush)window.Background).Color;
-                theme.SelectedItem = "Christmas & New Year";
+                theme.SelectedValue = ColorTheme.Holiday;
                 holiday = ((SolidColorBrush)window.Background).Color;
-                if (new[] { classic, forest, plum, holiday }.Distinct().Count() != 4)
+                if (!SystemParameters.HighContrast && new[] { classic, forest, plum, holiday }.Distinct().Count() != 4)
                     throw new Exception("Each theme should update the visible window palette immediately.");
                 var ornaments = (Canvas)window.FindName("HolidayOrnaments");
-                if (ornaments.Visibility != Visibility.Visible || sound.SelectedIndex != 0)
+                if ((ornaments.Visibility == Visibility.Visible) == SystemParameters.HighContrast ||
+                    (OvertimeSound)sound.SelectedValue != OvertimeSound.Classic)
                     throw new Exception("The holiday theme should show ornaments and preserve the selected sound.");
-                sound.SelectedItem = "Jingle Bells";
+                sound.SelectedValue = OvertimeSound.JingleBells;
                 theme.SelectedIndex = 0;
                 if (((SolidColorBrush)window.Background).Color != classic || ornaments.Visibility != Visibility.Collapsed)
                     throw new Exception("Re-selecting Classic should restore the original palette.");
-                theme.SelectedIndex = (int)ColorTheme.Holiday;
+                var colors = new System.Collections.Generic.HashSet<Color>();
+                foreach (ColorTheme choice in Enum.GetValues(typeof(ColorTheme)))
+                {
+                    theme.SelectedValue = choice;
+                    colors.Add(((SolidColorBrush)window.Background).Color);
+                }
+                if (!SystemParameters.HighContrast && colors.Count != 6) throw new Exception("Each preview must select its own palette.");
+                theme.SelectedValue = ColorTheme.Holiday;
                 enabled.IsChecked = false;
                 volume.Value = 35;
             }
@@ -148,8 +655,8 @@ internal static class LayoutTests
             var reopened = new MainWindow(settings).Window;
             try
             {
-                if (((ComboBox)reopened.FindName("OvertimeSoundPicker")).SelectedIndex != (int)OvertimeSound.JingleBells ||
-                    ((ComboBox)reopened.FindName("ThemePicker")).SelectedIndex != (int)ColorTheme.Holiday ||
+                if ((OvertimeSound)((ComboBox)reopened.FindName("OvertimeSoundPicker")).SelectedValue != OvertimeSound.JingleBells ||
+                    (ColorTheme)((ListBox)reopened.FindName("ThemePicker")).SelectedValue != ColorTheme.Holiday ||
                     ((SolidColorBrush)reopened.Background).Color != holiday ||
                     ((Slider)reopened.FindName("VolumeSlider")).Value != 35 ||
                     ((CheckBox)reopened.FindName("SoundCheck")).IsChecked != false)
@@ -174,13 +681,23 @@ internal static class LayoutTests
         if (alarm.Length <= glass.Length || alarm.Length <= classic.Length)
             throw new Exception("The morning alarm should play a longer pulse sequence than the chimes.");
 
-        foreach (var sound in new[] { OvertimeSound.MorningAlarm, OvertimeSound.JingleBells })
+        var matches = Enum.GetValues(typeof(ColorTheme)).Cast<ColorTheme>().Select(SoundService.ThemeSound).ToArray();
+        if (matches.Distinct().Count() != matches.Length || matches.Contains(OvertimeSound.MatchTheme))
+            throw new Exception("Each theme should map to its own playable overtime alert.");
+        var clips = new System.Collections.Generic.List<short[]>();
+        foreach (OvertimeSound sound in Enum.GetValues(typeof(OvertimeSound)))
         {
+            if (sound == OvertimeSound.MatchTheme) continue;
             foreach (var kind in new[] { AlertKind.PersonalExpired, AlertKind.SharedExpired })
             {
                 var full = AlertSamples(kind, sound, 100);
                 var quiet = AlertSamples(kind, sound, 25);
                 var silent = AlertSamples(kind, sound, 0);
+                if (kind == AlertKind.PersonalExpired)
+                {
+                    if (clips.Any(clip => clip.SequenceEqual(full))) throw new Exception("Duplicate audio for " + sound);
+                    clips.Add(full);
+                }
                 if (full.All(sample => sample == 0) || quiet.Length != full.Length || silent.Length != full.Length ||
                     full.Zip(quiet, (loud, reduced) => Math.Abs(loud / 4.0 - reduced)).Any(error => error >= 1) ||
                     silent.Any(sample => sample != 0))
@@ -244,6 +761,7 @@ internal static class LayoutTests
                 var dragData = new DataObject(typeof(QueueEntry).FullName, moving.Id);
                 RaiseDragEvent(target, dragData, DragDrop.PreviewDropEvent);
                 AssertQueue(queue, "Avery", "Casey", "Morgan");
+                if (!((TextBlock)window.FindName("UpNext")).Text.Contains("Casey")) throw new Exception("Stale next speaker after drag.");
                 queue.SelectedIndex = 1;
                 ClickButton(window, "RemoveButton");
                 AssertQueue(queue, "Avery", "Morgan");
@@ -301,6 +819,8 @@ internal static class LayoutTests
                 ClickButton(window, "RemoveButton");
                 var root = (FrameworkElement)window.Content;
                 Arrange(root, 640, 440);
+                ClickButton(window, "QueueToggle");
+                root.UpdateLayout();
                 CheckReachable(window, root, (ScrollViewer)((TabItem)window.FindName("MeetingTab")).Content,
                     "RemovedSpeakers", "RestoreButton");
                 removed.SelectedItem = removed.Items.Cast<Speaker>().Single(s => s.Name == "Morgan");
@@ -309,6 +829,7 @@ internal static class LayoutTests
                 ClickButton(window, "NextButton");
                 ClickButton(window, "NextButton");
                 AssertQueue(queue);
+                if (((TextBlock)window.FindName("UpNext")).Visibility == Visibility.Visible) throw new Exception("Unexpected next speaker after finish.");
                 ClickButton(window, "RestoreButton");
                 AssertQueue(queue, "Casey");
                 if (removed.Items.Count != 0 || ((Grid)window.FindName("RestorePanel")).Visibility != Visibility.Collapsed ||

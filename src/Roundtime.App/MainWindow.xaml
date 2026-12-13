@@ -2,11 +2,20 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Roundtime" Width="1180" Height="820" MinWidth="640" MinHeight="480"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource CanvasBrush}" FontFamily="Segoe UI"
-        Foreground="#EDF2F7" UseLayoutRounding="True" SnapsToDevicePixels="True">
+        Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
   <Window.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary>
+          <SolidColorBrush x:Key="TextBrush" Color="#F2F6FB"/>
+          <SolidColorBrush x:Key="Muted" Color="#C3CFDA"/>
+          <SolidColorBrush x:Key="TimerTextBrush" Color="#16263A"/>
+          <SolidColorBrush x:Key="OnAccentBrush" Color="#16263A"/>
+          <SolidColorBrush x:Key="DangerBrush" Color="#FFC5B4"/>
+          <SolidColorBrush x:Key="WarningBrush" Color="#8C5200"/>
+          <SolidColorBrush x:Key="UrgentBrush" Color="#AB233A"/>
+          <SolidColorBrush x:Key="NoticeBrush" Color="#493C2A"/>
+          <SolidColorBrush x:Key="NoticeTextBrush" Color="#FFE3AC"/>
           <SolidColorBrush x:Key="PanelBrush" Color="#192637"/>
           <SolidColorBrush x:Key="SurfaceBrush" Color="#223044"/>
           <SolidColorBrush x:Key="ButtonBorderBrush" Color="#435267"/>
@@ -79,35 +88,152 @@
         <SolidColorBrush x:Key="TimerProgressBrush" Color="#B42842"/>
         <SolidColorBrush x:Key="TimerTrackBrush" Color="#EBDCCC"/>
       </ResourceDictionary>
-      <SolidColorBrush x:Key="Muted" Color="#B0BCCB"/>
-      <Style x:Key="TimerCard" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="16"/>
-        <Setter Property="Padding" Value="24,16"/>
-        <Setter Property="TextElement.Foreground" Value="#F2F6FA"/>
-        <Style.Triggers>
-          <Trigger Property="Grid.Row" Value="0">
-            <Setter Property="Background" Value="{DynamicResource TimerFaceBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource TimerFaceBrush}"/>
-            <Setter Property="TextElement.Foreground" Value="#16263A"/>
-          </Trigger>
-        </Style.Triggers>
-      </Style>
+      <ResourceDictionary x:Key="LightPalette">
+        <SolidColorBrush x:Key="CanvasBrush" Color="#EDF1F7"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#F3F5FC"/>
+        <SolidColorBrush x:Key="AlternateBrush" Color="#EFF2FA"/>
+        <SolidColorBrush x:Key="ActiveBrush" Color="#DFE5FA"/>
+        <SolidColorBrush x:Key="ButtonBrush" Color="#F1F3FE"/>
+        <SolidColorBrush x:Key="HoverBrush" Color="#E7EBF9"/>
+        <SolidColorBrush x:Key="SelectionBrush" Color="#DCE4FB"/>
+        <SolidColorBrush x:Key="DividerBrush" Color="#D1D9E7"/>
+        <SolidColorBrush x:Key="ButtonBorderBrush" Color="#BCC8DD"/>
+        <SolidColorBrush x:Key="InputBorderBrush" Color="#909DB9"/>
+        <SolidColorBrush x:Key="InputSelectionBrush" Color="#B5C3EF"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#3848A6"/>
+        <SolidColorBrush x:Key="TimerFaceBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="TimerProgressBrush" Color="#495AC5"/>
+        <SolidColorBrush x:Key="TimerTrackBrush" Color="#E1E6F3"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#182640"/>
+        <SolidColorBrush x:Key="Muted" Color="#455471"/>
+        <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="DangerBrush" Color="#A02037"/>
+        <SolidColorBrush x:Key="TimerTextBrush" Color="#182640"/>
+        <SolidColorBrush x:Key="WarningBrush" Color="#8B5100"/>
+        <SolidColorBrush x:Key="UrgentBrush" Color="#AF233A"/>
+      </ResourceDictionary>
+      <ResourceDictionary x:Key="MidnightPalette">
+        <SolidColorBrush x:Key="CanvasBrush" Color="#060A10"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#101721"/>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#172332"/>
+        <SolidColorBrush x:Key="AlternateBrush" Color="#1A2939"/>
+        <SolidColorBrush x:Key="ActiveBrush" Color="#173A55"/>
+        <SolidColorBrush x:Key="ButtonBrush" Color="#203147"/>
+        <SolidColorBrush x:Key="HoverBrush" Color="#223A54"/>
+        <SolidColorBrush x:Key="SelectionBrush" Color="#27405A"/>
+        <SolidColorBrush x:Key="DividerBrush" Color="#25374B"/>
+        <SolidColorBrush x:Key="ButtonBorderBrush" Color="#36526E"/>
+        <SolidColorBrush x:Key="InputBorderBrush" Color="#496888"/>
+        <SolidColorBrush x:Key="InputSelectionBrush" Color="#375A7A"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#89D9FF"/>
+        <SolidColorBrush x:Key="TimerFaceBrush" Color="#101C2C"/>
+        <SolidColorBrush x:Key="TimerProgressBrush" Color="#89D9FF"/>
+        <SolidColorBrush x:Key="TimerTrackBrush" Color="#2D4156"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#E9F5FF"/>
+        <SolidColorBrush x:Key="Muted" Color="#B2C7DE"/>
+        <SolidColorBrush x:Key="OnAccentBrush" Color="#081522"/>
+        <SolidColorBrush x:Key="DangerBrush" Color="#FFA191"/>
+        <SolidColorBrush x:Key="TimerTextBrush" Color="#E9F5FF"/>
+        <SolidColorBrush x:Key="WarningBrush" Color="#FFCE76"/>
+        <SolidColorBrush x:Key="UrgentBrush" Color="#FF8E98"/>
+      </ResourceDictionary>
+      <Geometry x:Key="Flake">M0,-21 V21 M-18,-10.5 L18,10.5 M-18,10.5 L18,-10.5
+        M-7,-18 L0,-11 7,-18 M-7,18 L0,11 7,18
+        M-19,-3 L-9.5,-5.5 -12,-15 M19,3 L9.5,5.5 12,15
+        M-19,3 L-9.5,5.5 -12,15 M19,-3 L9.5,-5.5 12,-15</Geometry>
+      <DataTemplate x:Key="BaubleArt">
+        <Canvas Width="400" Height="468">
+          <Canvas.Resources>
+            <LinearGradientBrush x:Key="Brass" StartPoint="0,0" EndPoint="1,0">
+              <GradientStop Color="#99601F" Offset="0"/>
+              <GradientStop Color="#FFDB78" Offset=".18"/>
+              <GradientStop Color="#FFF2BC" Offset=".32"/>
+              <GradientStop Color="#DE9D33" Offset=".62"/>
+              <GradientStop Color="#FFDC84" Offset=".85"/>
+              <GradientStop Color="#A86A21" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="Ribbon" StartPoint="0,0" EndPoint="0,1">
+              <GradientStop Color="#3CA181" Offset="0"/>
+              <GradientStop Color="#086450" Offset=".55"/>
+              <GradientStop Color="#023E34" Offset="1"/>
+            </LinearGradientBrush>
+            <Geometry x:Key="Spark">M0,-11 Q1,-1 8,0 Q1,1 0,11 Q-1,1 -8,0 Q-1,-1 0,-11Z</Geometry>
+          </Canvas.Resources>
+          <!-- Gold loop, folded evergreen ribbon and fluted cap. -->
+          <Ellipse Canvas.Left="190" Canvas.Top="3" Width="20" Height="30" Stroke="{StaticResource Brass}" StrokeThickness="4"/>
+          <Path Fill="{StaticResource Ribbon}" Data="M200,31 Q156,41 124,77 L145,73 150,88 Q162,58 200,39 Q238,58 250,88 L255,73 276,77 Q244,41 200,31Z"/>
+          <Path Fill="{StaticResource Ribbon}" Data="M200,32 C161,-6 143,4 138,27 C132,56 163,52 200,37 C237,52 268,56 262,27 C257,4 239,-6 200,32Z"/>
+          <Path Fill="#043E37" Data="M190,35 C137,6 134,55 190,35 M210,35 C263,6 266,55 210,35"/>
+          <Rectangle Canvas.Left="190" Canvas.Top="24" Width="20" Height="21" RadiusX="6" RadiusY="6" Fill="{StaticResource Ribbon}"/>
+          <Path Fill="{StaticResource Brass}" Stroke="#AC7428" Data="M172,50 Q172,44 178,44 H222 Q228,44 228,50 L232,74 H168Z"/>
+          <Path Stroke="#9B601C" StrokeThickness="2" Opacity=".55" Data="M172,52 H228 M179,56 L177,70 M189,56 L188,70 M200,56 V70 M211,56 L212,70 M221,56 L223,70"/>
+          <Canvas Canvas.Top="68">
+            <!-- The ivory band stays clear of the live countdown and its warning colors. -->
+            <Canvas Clip="M200,18 A182,182 0 1 1 200,382 A182,182 0 1 1 200,18Z">
+              <Ellipse Width="364" Height="364" Canvas.Left="18" Canvas.Top="18">
+                <Ellipse.Fill>
+                  <RadialGradientBrush GradientOrigin=".31,.17" Center=".42,.39" RadiusX=".63" RadiusY=".64">
+                    <GradientStop Offset="0" Color="#FA6B67"/>
+                    <GradientStop Offset=".36" Color="#D82B44"/>
+                    <GradientStop Offset=".8" Color="#A20F30"/>
+                    <GradientStop Offset="1" Color="#610B29"/>
+                  </RadialGradientBrush>
+                </Ellipse.Fill>
+              </Ellipse>
+              <Path Fill="{StaticResource Brass}" Data="M0,96 Q200,144 400,96 V304 Q200,256 0,304Z"/>
+              <Path Fill="{DynamicResource TimerFaceBrush}" Data="M0,102 Q200,150 400,102 V298 Q200,250 0,298Z"/>
+              <Path Stroke="#FFE9B3" StrokeThickness="2" Data="M0,88 Q200,136 400,88 M0,312 Q200,264 400,312"/>
+              <Path Stroke="#FFE9B3" StrokeThickness="4" StrokeDashArray="0,3" StrokeDashCap="Round" Data="M0,78 Q200,126 400,78 M0,322 Q200,274 400,322"/>
+              <Path Canvas.Left="200" Canvas.Top="66" Data="{StaticResource Flake}" Stroke="#FFF3D1" StrokeThickness="3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              <Path Canvas.Left="200" Canvas.Top="334" Data="{StaticResource Flake}" Stroke="#FFF3D1" StrokeThickness="3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              <Path Canvas.Left="145" Canvas.Top="70" Data="{StaticResource Spark}" Fill="#FFDA83"/>
+              <Path Canvas.Left="255" Canvas.Top="70" Data="{StaticResource Spark}" Fill="#FFDA83"/>
+              <Path Canvas.Left="145" Canvas.Top="330" Data="{StaticResource Spark}" Fill="#FFDA83"/>
+              <Path Canvas.Left="255" Canvas.Top="330" Data="{StaticResource Spark}" Fill="#FFDA83"/>
+              <Path Fill="#65FFFFFF" Data="M50,111 Q75,57 142,37 Q95,62 80,95 Q73,110 50,111Z"/>
+            </Canvas>
+            <Ellipse Canvas.Left="18" Canvas.Top="18" Width="364" Height="364" Stroke="{StaticResource Brass}" StrokeThickness="3"/>
+          </Canvas>
+        </Canvas>
+      </DataTemplate>
+      <DataTemplate x:Key="FocusThumbnail">
+        <Border Background="{Binding Palette.Face}" CornerRadius="6">
+          <Grid>
+            <Border CornerRadius="6" Background="{Binding Scenery}"/>
+            <Viewbox Margin="0,3" UseLayoutRounding="False" SnapsToDevicePixels="False">
+              <Grid Width="400">
+                <ContentControl ContentTemplate="{Binding Bauble}" Focusable="False" IsTabStop="False"/>
+                <Grid Width="400" Height="400" VerticalAlignment="Bottom">
+                  <Border Background="{Binding Dial}"/>
+                  <Ellipse Stroke="{Binding Palette.Track}" StrokeThickness="18" Margin="9"/>
+                  <Path Stroke="{Binding Palette.Progress}" StrokeThickness="18" StrokeStartLineCap="Round"
+                        StrokeEndLineCap="Round" Data="M200,18 A182,182 0 1 1 31,267"/>
+                  <TextBlock Text="01:02" Foreground="{Binding Palette.Digits}" FontSize="108" FontWeight="SemiBold"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+              </Grid>
+            </Viewbox>
+          </Grid>
+        </Border>
+      </DataTemplate>
       <Style x:Key="TimerReadout" TargetType="Viewbox">
-        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="12,0"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource TimerTextBrush}"/>
         <Setter Property="StretchDirection" Value="DownOnly"/>
-        <Setter Property="MaxHeight" Value="74"/>
         <Style.Triggers>
-          <DataTrigger Binding="{Binding Path=(Grid.Row), RelativeSource={RelativeSource AncestorType=Border}}" Value="0">
-            <Setter Property="MaxHeight" Value="96"/>
-          </DataTrigger>
+          <Trigger Property="Grid.Row" Value="4">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="0,8,16,0"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="MaxHeight" Value="32"/>
+            <Setter Property="MaxWidth" Value="120"/>
+          </Trigger>
         </Style.Triggers>
       </Style>
       <Style TargetType="Button">
         <Setter Property="Background" Value="{DynamicResource ButtonBrush}"/>
-        <Setter Property="Foreground" Value="#F5F7FA"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Padding" Value="16,8"/>
@@ -127,7 +253,7 @@
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value="0.88"/></Trigger>
                 <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value="0.72"/></Trigger>
-                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter TargetName="Surface" Property="BorderBrush" Value="Transparent"/><Setter TargetName="ButtonContent" Property="TextElement.Foreground" Value="#9DAEC2"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter TargetName="Surface" Property="BorderBrush" Value="Transparent"/><Setter TargetName="ButtonContent" Property="TextElement.Foreground" Value="{DynamicResource Muted}"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
                 <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="Visibility" Value="Visible"/></Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
@@ -136,12 +262,78 @@
       </Style>
       <Style x:Key="MeetingAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="FontSize" Value="15"/>
-        <Setter Property="MinHeight" Value="56"/>
+        <Setter Property="MinHeight" Value="40"/>
         <Setter Property="Padding" Value="12,10"/>
+      </Style>
+      <Style TargetType="ComboBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="12,8"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ComboBoxItem">
+              <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="5">
+                <ContentPresenter/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                  <Setter Property="Background" Value="{DynamicResource ActiveBrush}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                </Trigger>
+                <Trigger Property="IsHighlighted" Value="True">
+                  <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style TargetType="ComboBox">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ComboBox">
+              <Grid>
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8"/>
+                <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                  <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                      <Grid Background="Transparent">
+                        <Path Data="M0,0 L5,5 10,0" Stroke="{DynamicResource Muted}" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      </Grid>
+                    </ControlTemplate>
+                  </ToggleButton.Template>
+                </ToggleButton>
+                <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                  ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" IsHitTestVisible="False"
+                                  VerticalAlignment="Center" Margin="12,0,32,0"/>
+                <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
+                  <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="{DynamicResource PanelBrush}"
+                          BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="4">
+                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                      <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                    </ScrollViewer>
+                  </Border>
+                </Popup>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Muted}"/></Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
       </Style>
       <Style TargetType="TextBox">
         <Setter Property="Background" Value="{DynamicResource CanvasBrush}"/>
-        <Setter Property="Foreground" Value="#F3F6FA"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -160,7 +352,7 @@
                 <Border x:Name="InputFocus" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" CornerRadius="10" Margin="-4" Visibility="Collapsed" IsHitTestVisible="False"/>
               </Grid>
               <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="InputSurface" Property="BorderBrush" Value="#8B9CB2"/></Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="InputSurface" Property="BorderBrush" Value="{DynamicResource Muted}"/></Trigger>
                 <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="InputFocus" Property="Visibility" Value="Visible"/></Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
@@ -168,7 +360,7 @@
         </Setter>
       </Style>
       <Style TargetType="CheckBox">
-        <Setter Property="Foreground" Value="#DCE4EE"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -177,15 +369,15 @@
             <ControlTemplate TargetType="CheckBox">
               <Grid Background="Transparent">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Border x:Name="CheckSurface" Width="16" Height="16" CornerRadius="4" Background="{DynamicResource CanvasBrush}" BorderBrush="#8B9CB2" BorderThickness="1" VerticalAlignment="Center">
+                <Border x:Name="CheckSurface" Width="16" Height="16" CornerRadius="4" Background="{DynamicResource CanvasBrush}" BorderBrush="{DynamicResource Muted}" BorderThickness="1" VerticalAlignment="Center">
                   <Path x:Name="CheckMark" Data="M 3,7 L 6,10 L 11,4" Stroke="{DynamicResource CanvasBrush}" StrokeThickness="1.5" Visibility="Collapsed"/>
                 </Border>
                 <ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
                 <Border x:Name="CheckFocus" Grid.ColumnSpan="2" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" CornerRadius="4" Margin="-4" Visibility="Collapsed" IsHitTestVisible="False"/>
               </Grid>
               <ControlTemplate.Triggers>
-                <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckSurface" Property="Background" Value="#DCE4EE"/><Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/></Trigger>
-                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CheckSurface" Property="BorderBrush" Value="#EDF2F7"/></Trigger>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckSurface" Property="Background" Value="{DynamicResource TextBrush}"/><Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/></Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CheckSurface" Property="BorderBrush" Value="{DynamicResource TextBrush}"/></Trigger>
                 <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CheckFocus" Property="Visibility" Value="Visible"/></Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
@@ -210,17 +402,25 @@
             <ControlTemplate TargetType="TabControl">
               <Grid KeyboardNavigation.TabNavigation="Local">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <TabPanel IsItemsHost="True" Margin="24,0,24,8" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                <TabPanel x:Name="Navigation" IsItemsHost="True" Margin="184,12,8,12" KeyboardNavigation.DirectionalNavigation="Contained"/>
                 <Border Grid.Row="1" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" ClipToBounds="True">
                   <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
                 </Border>
               </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="Tag" Value="Short">
+                  <Setter TargetName="Navigation" Property="Margin" Value="184,4,8,4"/>
+                </Trigger>
+                <Trigger Property="Tag" Value="Focus">
+                  <Setter TargetName="Navigation" Property="Visibility" Value="Collapsed"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
             </ControlTemplate>
           </Setter.Value>
         </Setter>
       </Style>
       <Style TargetType="TabItem">
-        <Setter Property="Foreground" Value="#EDF2F7"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="Margin" Value="0"/>
         <Setter Property="Padding" Value="16,8"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -229,7 +429,7 @@
             <ControlTemplate TargetType="TabItem">
               <Border x:Name="TabSurface" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
                 <ContentPresenter x:Name="TabLabel" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"
-                                  TextElement.Foreground="{StaticResource Muted}" TextElement.FontSize="14" TextElement.FontWeight="Medium"/>
+                                  TextElement.Foreground="{DynamicResource Muted}" TextElement.FontSize="14" TextElement.FontWeight="Medium"/>
               </Border>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TabSurface" Property="Background" Value="{DynamicResource SurfaceBrush}"/></Trigger>
@@ -246,7 +446,7 @@
       <Style TargetType="ListBoxItem">
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Margin" Value="0,0,0,4"/>
-        <Setter Property="MinHeight" Value="64"/>
+        <Setter Property="MinHeight" Value="48"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Template">
@@ -260,8 +460,8 @@
               </Grid>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
-                <DataTrigger Binding="{Binding Status}" Value="Speaking now"><Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ActiveBrush}"/></DataTrigger>
-                <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="BorderBrush" Value="#9DAEC2"/></Trigger>
+                <DataTrigger Binding="{Binding Status}" Value="Now"><Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ActiveBrush}"/></DataTrigger>
+                <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Muted}"/></Trigger>
                 <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="RowFocus" Property="Visibility" Value="Visible"/></Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
@@ -280,19 +480,17 @@
       </Style>
     </ResourceDictionary>
   </Window.Resources>
-  <Grid>
+  <Grid x:Name="Workspace">
     <Grid.RowDefinitions>
-      <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+      <RowDefinition Height="0"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
-    <Grid Margin="24,16,24,16">
+    <Grid x:Name="Brand" Grid.Row="1" Panel.ZIndex="1" IsHitTestVisible="False" VerticalAlignment="Top" Height="60" Margin="16,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Image x:Name="BrandMark" Width="40" Height="40" Margin="0,0,12,0" AutomationProperties.Name="Roundtime"/>
-      <StackPanel Grid.Column="1">
-        <TextBlock Text="Roundtime" FontSize="24" FontWeight="Medium"/>
-        <TextBlock Text="Time for every voice" FontSize="13" Foreground="{StaticResource Muted}"/>
-      </StackPanel>
-      <Canvas x:Name="HolidayOrnaments" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top"
-              Width="204" Height="72" Margin="0,-16,0,-12" Visibility="Collapsed" IsHitTestVisible="False">
+      <Image x:Name="BrandMark" Width="32" Height="32" Margin="0,0,8,0" AutomationProperties.Name="Roundtime"/>
+      <TextBlock Grid.Column="1" Text="Roundtime" VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold"/>
+      <Viewbox x:Name="OrnamentHost" Grid.Column="1" Margin="544,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Top" StretchDirection="DownOnly">
+      <Canvas x:Name="HolidayOrnaments" Width="204" Height="72" Visibility="Collapsed" IsHitTestVisible="False">
+        <Canvas.LayoutTransform><ScaleTransform ScaleX="0.8" ScaleY="0.8"/></Canvas.LayoutTransform>
         <Path Stroke="#CEA966" Data="M44,0 V17 M107,0 V31 M167,0 V12"/>
         <Path Fill="#FFDA83" Data="M40,15 h8 v6 h-8 Z M102,28 h10 v7 h-10 Z M163,10 h8 v6 h-8 Z"/>
         <Ellipse Canvas.Left="31" Canvas.Top="19" Width="26" Height="26" Fill="#279A80"/>
@@ -308,49 +506,52 @@
         <Path Stroke="#FFF9EC" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
               Data="M18,19 h1 M61,56 h1 M79,40 h1 M130,18 h1 M173,58 h1 M193,11 h1"/>
       </Canvas>
+      </Viewbox>
     </Grid>
     <TabControl x:Name="WorkspaceTabs" Grid.Row="1" SelectedIndex="0" AutomationProperties.Name="Roundtime workspace">
       <TabItem x:Name="MeetingTab" Header="Meeting">
-        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Padding="24,16,24,12" AutomationProperties.Name="Meeting workspace">
-          <!-- Use the viewport to size the queue, with a minimum for compact windows. -->
-          <Grid Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" MinWidth="928" MaxWidth="1180" MinHeight="490">
-            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-            <Grid>
-              <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-              <Border Background="{DynamicResource PanelBrush}" CornerRadius="16" Padding="16">
-                <Grid>
-                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                  <StackPanel Margin="0,0,0,16">
-                    <DockPanel><TextBlock Text="Speaker queue" FontSize="18" FontWeight="Medium"/><TextBlock x:Name="QueueCount" Text="0" HorizontalAlignment="Right" Foreground="{StaticResource Muted}" FontSize="18"/></DockPanel>
-                    <TextBlock Text="Drag ≡ to reorder this meeting" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" AutomationProperties.Name="Meeting workspace">
+          <Grid x:Name="MeetingLayout" Margin="20,12,20,20" MaxWidth="1320">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid x:Name="MeetingToolbar" Grid.ColumnSpan="2" Margin="0,0,0,12">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Button x:Name="QueueToggle" Content="Queue" Visibility="Collapsed" Margin="0,0,8,0"/>
+              <ComboBox Grid.Column="1" x:Name="MeetingTeam" TextSearch.TextPath="Name" ItemTemplate="{StaticResource SavedRosterName}"
+                        MaxWidth="280" HorizontalAlignment="Left" MinWidth="180" MinHeight="36" Padding="8,4" VerticalContentAlignment="Center" AutomationProperties.Name="Meeting team"/>
+              <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <TextBlock x:Name="ProgressLabel" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontSize="14"/>
+                <Button x:Name="FocusButton" Margin="16,0,0,0" ToolTip="Enter focus mode (F11)" AutomationProperties.Name="Enter focus mode (F11)">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Data="M0,5 V0 H5 M9,0 H14 V5 M14,9 V14 H9 M5,14 H0 V9" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.5" VerticalAlignment="Center"/>
+                    <TextBlock Text="Focus" Margin="8,0,0,0"/>
                   </StackPanel>
-                  <DockPanel Grid.Row="1" Margin="0,0,0,16">
-                    <TextBlock Text="Team" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                    <ComboBox x:Name="MeetingTeam" ItemTemplate="{StaticResource SavedRosterName}" Foreground="#16263A" MinHeight="36" Padding="8,4" VerticalContentAlignment="Center"
-                              AutomationProperties.Name="Meeting team"/>
-                  </DockPanel>
-                  <Grid Grid.Row="2" MinHeight="80">
-                    <ListBox x:Name="SpeakerList" Background="Transparent" BorderThickness="0" Foreground="#EDF2F7" AllowDrop="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Speaker queue">
+                </Button>
+              </StackPanel>
+            </Grid>
+            <Border x:Name="QueuePanel" Grid.Row="1" Grid.RowSpan="2" Width="280" Margin="0,0,16,0" Background="{DynamicResource PanelBrush}" CornerRadius="16" Padding="12">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="0"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <DockPanel x:Name="QueueHeading" Margin="4,0,4,12">
+                  <TextBlock Text="Speaker queue" FontSize="16" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="QueueCount" Text="0" HorizontalAlignment="Right" Foreground="{DynamicResource Muted}" FontSize="16"/>
+                </DockPanel>
+                <Grid Grid.Row="2">
+                    <ListBox x:Name="SpeakerList" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextBrush}" AllowDrop="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Speaker queue">
                       <ListBox.ItemTemplate>
                         <DataTemplate>
                           <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <Border x:Name="SpeakerDragHandle" Style="{StaticResource SpeakerGrip}" ToolTip="Drag to reorder waiting speakers">
-                              <TextBlock Text="≡" Foreground="#9DAEC2" FontSize="18" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                              <TextBlock Text="≡" Foreground="{DynamicResource Muted}" FontSize="18" VerticalAlignment="Center" IsHitTestVisible="False"/>
                             </Border>
-                            <StackPanel Grid.Column="1">
+                            <DockPanel Grid.Column="1" VerticalAlignment="Center">
+                              <TextBlock x:Name="QueueStatus" DockPanel.Dock="Right" Text="{Binding Status}" Foreground="{DynamicResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,0"/>
                               <TextBlock x:Name="QueueSpeakerName" Text="{Binding Name}" FontSize="15" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
-                              <TextBlock x:Name="QueueStatus" Text="{Binding Status}" FontSize="12" Margin="0,4,0,0">
-                                <TextBlock.Style>
-                                  <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-                                  </Style>
-                                </TextBlock.Style>
-                              </TextBlock>
-                            </StackPanel>
+                            </DockPanel>
                           </Grid>
                           <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding Status}" Value="Speaking now">
+                            <DataTrigger Binding="{Binding Status}" Value="Now">
                               <Setter TargetName="SpeakerDragHandle" Property="Visibility" Value="Hidden"/>
                               <Setter TargetName="QueueStatus" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
                             </DataTrigger>
@@ -360,73 +561,98 @@
                     </ListBox>
                     <StackPanel x:Name="EmptyQueue" VerticalAlignment="Center" Margin="8" IsHitTestVisible="False">
                       <TextBlock x:Name="EmptyQueueTitle" Text="Choose a team" FontSize="16" TextAlignment="Center"/>
-                      <TextBlock x:Name="EmptyQueueHint" Text="Manage saved rosters in the Teams tab." TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0"/>
+                      <TextBlock x:Name="EmptyQueueHint" Text="Manage saved rosters in the Teams tab." TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,8,0,0"/>
                     </StackPanel>
                   </Grid>
-                  <Grid Grid.Row="3" Margin="0,12,0,8">
+                  <Grid Grid.Row="3" Margin="0,8,0,0">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Button x:Name="UpButton" Content="↑ Up" Padding="8,8" ToolTip="Move selected waiting speaker up"/>
                     <Button x:Name="DownButton" Grid.Column="1" Content="↓ Down" Margin="4,0" Padding="8,8" ToolTip="Move selected waiting speaker down"/>
-                    <Button x:Name="RemoveButton" Grid.Column="2" Content="Remove" Padding="8,8" Foreground="#FFC5B4" ToolTip="Remove the selected speaker from this meeting"/>
+                    <Button x:Name="RemoveButton" Grid.Column="2" Content="Remove" Padding="8,8" Foreground="{DynamicResource DangerBrush}" ToolTip="Remove the selected speaker from this meeting"/>
                   </Grid>
-                  <Grid x:Name="RestorePanel" Grid.Row="4" Visibility="Collapsed">
+                  <Grid x:Name="RestorePanel" Margin="0,8,0,0" Grid.Row="4" Visibility="Collapsed">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <ComboBox x:Name="RemovedSpeakers" ItemTemplate="{StaticResource SavedRosterName}" Foreground="#16263A"
+                    <ComboBox x:Name="RemovedSpeakers" TextSearch.TextPath="Name" ItemTemplate="{StaticResource SavedRosterName}"
                               Padding="8,4" VerticalContentAlignment="Center" AutomationProperties.Name="Removed speakers"/>
                     <Button x:Name="RestoreButton" Grid.Column="1" Content="Restore" Margin="8,0,0,0" Padding="12,8"
                             ToolTip="Return this speaker to the end of the meeting queue"/>
                   </Grid>
                 </Grid>
               </Border>
-              <StackPanel Grid.Column="2" VerticalAlignment="Top">
-                <Grid Margin="0,0,0,16">
-                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                  <TextBlock Text="Current speaker" Foreground="{StaticResource Muted}" FontSize="13" FontWeight="Medium"/>
-                  <TextBlock x:Name="ProgressLabel" HorizontalAlignment="Right" Foreground="{StaticResource Muted}" FontSize="13"/>
-                  <TextBlock x:Name="CurrentName" Grid.Row="1" Text="Ready for your team" FontSize="42" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
-                </Grid>
-                <Grid>
-                  <Grid.RowDefinitions><RowDefinition Height="152"/><RowDefinition Height="12"/><RowDefinition Height="128"/></Grid.RowDefinitions>
-                  <Border x:Name="PersonalCard" Style="{StaticResource TimerCard}">
-                    <Grid>
-                      <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                      <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                        <TextBlock Text="Personal time" FontSize="17" FontWeight="SemiBold"/>
-                        <TextBlock x:Name="PersonalHint" Text="Progress, plans, blockers" FontSize="13" Opacity="0.8" Margin="0,6,0,0" TextWrapping="Wrap"/>
-                      </StackPanel>
-                      <Viewbox Grid.Column="1" Style="{StaticResource TimerReadout}">
-                        <TextBlock x:Name="PersonalTime" Text="01:30" FontSize="72" Typography.NumeralAlignment="Tabular"/>
-                      </Viewbox>
-                      <ProgressBar x:Name="PersonalProgress" Grid.Row="1" Grid.ColumnSpan="2" Height="4" Margin="0,8,0,0" Minimum="0" Maximum="1" Value="1" Foreground="{DynamicResource TimerProgressBrush}" Background="{DynamicResource TimerTrackBrush}" BorderThickness="0"/>
+              <Grid x:Name="Stage" Grid.Row="1" Grid.Column="1">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="44"/><RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Border Grid.RowSpan="3" CornerRadius="16" Background="{DynamicResource TimerFaceBrush}"/>
+                <Border x:Name="FocusScenery" Grid.RowSpan="3" CornerRadius="16" IsHitTestVisible="False">
+                  <Border.Style>
+                    <Style TargetType="Border">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Visibility, ElementName=RingHost}" Value="Collapsed">
+                          <Setter Property="OpacityMask">
+                            <Setter.Value>
+                              <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="Black" Offset="0"/>
+                                <GradientStop Color="Transparent" Offset=".22"/>
+                                <GradientStop Color="Transparent" Offset=".78"/>
+                                <GradientStop Color="Black" Offset="1"/>
+                              </LinearGradientBrush>
+                            </Setter.Value>
+                          </Setter>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Border.Style>
+                </Border>
+                <StackPanel x:Name="SpeakerHeader" Margin="16,16,16,0" TextElement.Foreground="{DynamicResource TimerTextBrush}">
+                  <TextBlock x:Name="CurrentName" Text="Ready for your team" TextAlignment="Center" FontSize="32" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock x:Name="PhaseLabel" AutomationProperties.LiveSetting="Polite" Text="Ready" TextAlignment="Center" FontSize="16" FontWeight="Medium"/>
+                </StackPanel>
+                <TextBlock x:Name="UpNext" Grid.Row="2" Margin="16,0,16,24" Foreground="{DynamicResource TimerTextBrush}" FontSize="16" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <ProgressBar x:Name="PersonalProgress" Grid.Row="2" Height="5" VerticalAlignment="Bottom" Margin="20,0,20,12" Minimum="0" Maximum="1" Value="1"
+                             AutomationProperties.Name="Active time remaining" Foreground="{DynamicResource TimerProgressBrush}" Background="{DynamicResource TimerTrackBrush}" BorderThickness="0"/>
+                <Border x:Name="ReservePanel" Grid.Row="4" Background="{DynamicResource PanelBrush}" CornerRadius="12" Margin="0,8,0,0" Padding="16,12">
+                  <TextBlock x:Name="ReserveLabel" Text="Shared discussion" FontSize="16" VerticalAlignment="Center" Margin="0,0,128,0" TextTrimming="CharacterEllipsis"/>
+                </Border>
+                <Viewbox x:Name="RingHost" Grid.Row="1" Margin="0,8" Visibility="Collapsed" IsHitTestVisible="False">
+                  <Grid>
+                    <!-- Keep the readout clear when the scenery meets the ring on narrower displays. -->
+                    <Ellipse Width="384" Height="384" VerticalAlignment="Bottom" Margin="0,0,0,8"
+                             Fill="{DynamicResource TimerFaceBrush}"/>
+                    <Canvas x:Name="HolidayBauble" Width="400" Height="468" Visibility="Collapsed">
+                      <ContentPresenter ContentTemplate="{StaticResource BaubleArt}"/>
+                    </Canvas>
+                    <Grid Width="400" Height="400" VerticalAlignment="Bottom">
+                      <Border x:Name="ClassicDial"/>
+                      <Ellipse Stroke="{DynamicResource TimerTrackBrush}" StrokeThickness="12" Margin="2"/>
+                      <Path x:Name="RingArc" Stroke="{Binding Foreground, ElementName=PersonalProgress}" StrokeThickness="12"
+                            StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                     </Grid>
-                  </Border>
-                  <Border x:Name="SharedCard" Grid.Row="2" Style="{StaticResource TimerCard}">
-                    <Grid>
-                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                      <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                        <TextBlock x:Name="SharedTitle" Text="Shared discussion" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="SharedHint" Text="For overtime and questions between speakers" FontSize="13" Opacity="0.8" Margin="0,6,0,0" TextWrapping="Wrap"/>
-                      </StackPanel>
-                      <Viewbox Grid.Column="1" Style="{StaticResource TimerReadout}">
-                        <TextBlock x:Name="SharedTime" Text="10:00" FontSize="72" Typography.NumeralAlignment="Tabular"/>
-                      </Viewbox>
-                    </Grid>
-                  </Border>
-                </Grid>
-                <UniformGrid Columns="4" Margin="0,16,0,0">
-                  <Button x:Name="StartButton" Content="_Start meeting" Style="{StaticResource MeetingAction}" Background="{DynamicResource AccentBrush}" Foreground="#172435" BorderBrush="Transparent" Margin="0,0,8,0"/>
+                  </Grid>
+                </Viewbox>
+                <Button x:Name="ExitFocusButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12"
+                        Content="Exit focus  Esc" AutomationProperties.Name="Exit focus (Escape)" Visibility="Collapsed"/>
+                <Viewbox x:Name="PersonalCard" Grid.Row="1" Style="{StaticResource TimerReadout}">
+                  <TextBlock x:Name="PersonalTime" Text="01:30" FontSize="144" FontWeight="Medium" Typography.NumeralAlignment="Tabular"/>
+                </Viewbox>
+                <Viewbox x:Name="SharedCard" Grid.Row="4" Style="{StaticResource TimerReadout}">
+                  <TextBlock x:Name="SharedTime" Text="10:00" FontSize="144" FontWeight="Medium" Typography.NumeralAlignment="Tabular"/>
+                </Viewbox>
+              </Grid>
+              <Grid x:Name="MeetingActions" Grid.Row="2" Grid.Column="1" Margin="0,12,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <UniformGrid Columns="3">
+                  <Button x:Name="StartButton" Content="_Start meeting" Style="{StaticResource MeetingAction}" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}" BorderBrush="Transparent" Margin="0,0,8,0"/>
                   <Grid Margin="0,0,8,0">
                     <Button x:Name="DiscussButton" Content="Start _discussion" Style="{StaticResource MeetingAction}"/>
                     <Button x:Name="ReturnButton" Content="Back to speaker" Style="{StaticResource MeetingAction}" Visibility="Collapsed"/>
                   </Grid>
-                  <Button x:Name="NextButton" Content="_Next speaker →" Style="{StaticResource MeetingAction}" Margin="0,0,8,0"/>
-                  <Button x:Name="ResetButton" Content="Reset" Style="{StaticResource MeetingAction}" Background="Transparent" BorderBrush="Transparent" Foreground="#B0BCCB"/>
+                  <Button x:Name="NextButton" Content="_Next speaker →" Style="{StaticResource MeetingAction}"/>
                 </UniformGrid>
-              </StackPanel>
+                <Button x:Name="ResetButton" Grid.Column="1" Content="Reset" Style="{StaticResource MeetingAction}" Margin="16,0,0,0" Background="Transparent" BorderBrush="Transparent" Foreground="{DynamicResource Muted}"/>
+              </Grid>
             </Grid>
-            <TextBlock Grid.Row="1" Text="Alt+S start/pause · Alt+D discuss · Alt+N next speaker" Foreground="#9DAEC2" FontSize="12" Margin="0,12,0,0"/>
-          </Grid>
         </ScrollViewer>
       </TabItem>
       <TabItem x:Name="TeamsTab" Header="Teams">
@@ -438,17 +664,17 @@
               <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <TextBlock Text="Saved teams" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12"/>
-                <ListBox x:Name="TeamsList" Grid.Row="1" Background="Transparent" BorderThickness="0" Foreground="#EDF2F7"
+                <ListBox x:Name="TeamsList" Grid.Row="1" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextBrush}"
                          ItemTemplate="{StaticResource SavedRosterName}" ItemContainerStyle="{StaticResource SavedRosterItem}"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Saved teams"/>
                 <StackPanel Grid.Row="2" Margin="0,12,0,0">
-                  <TextBlock Text="Team name" FontSize="13" Foreground="{StaticResource Muted}" Margin="0,0,0,6"/>
+                  <TextBlock Text="Team name" FontSize="13" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
                   <TextBox x:Name="TeamNameInput" MaxLength="120" AutomationProperties.Name="Team name"/>
                   <UniformGrid Columns="2" Margin="0,8,0,0">
                     <Button x:Name="AddTeamButton" Content="Add team" Margin="0,0,4,0" Padding="8,8" ToolTip="Create a team with the entered name"/>
                     <Button x:Name="RenameTeamButton" Content="Rename" Margin="4,0,0,0" Padding="8,8" ToolTip="Rename the selected team"/>
                   </UniformGrid>
-                  <Button x:Name="DeleteTeamButton" Content="Delete team" Foreground="#FFC5B4" Background="Transparent" Margin="0,8,0,0" ToolTip="Delete the selected team and its saved roster"/>
+                  <Button x:Name="DeleteTeamButton" Content="Delete team" Foreground="{DynamicResource DangerBrush}" Background="Transparent" Margin="0,8,0,0" ToolTip="Delete the selected team and its saved roster"/>
                 </StackPanel>
               </Grid>
             </Border>
@@ -456,10 +682,10 @@
               <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <StackPanel Margin="0,0,0,12">
-                  <TextBlock Text="Saved roster" FontSize="13" Foreground="{StaticResource Muted}"/>
+                  <TextBlock Text="Saved roster" FontSize="13" Foreground="{DynamicResource Muted}"/>
                   <TextBlock x:Name="RosterHeading" Text="Choose a team" FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
-                <ListBox x:Name="RosterList" Grid.Row="1" Background="Transparent" BorderThickness="0" Foreground="#EDF2F7" AllowDrop="True"
+                <ListBox x:Name="RosterList" Grid.Row="1" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextBrush}" AllowDrop="True"
                          ItemContainerStyle="{StaticResource SavedRosterItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Saved roster">
                   <ListBox.ItemTemplate>
@@ -467,11 +693,11 @@
                       <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <Border x:Name="SpeakerDragHandle" Style="{StaticResource SpeakerGrip}" ToolTip="Drag to reorder the saved roster">
-                          <TextBlock Text="≡" Foreground="#9DAEC2" FontSize="18" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                          <TextBlock Text="≡" Foreground="{DynamicResource Muted}" FontSize="18" VerticalAlignment="Center" IsHitTestVisible="False"/>
                         </Border>
                         <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Name}"/>
                         <TextBlock x:Name="PersonalOverride" Grid.Column="2" Text="{Binding PersonalSeconds, StringFormat={}{0} s}"
-                                   Foreground="{StaticResource Muted}" Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="Custom personal time"/>
+                                   Foreground="{DynamicResource Muted}" Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="Custom personal time"/>
                         <CheckBox x:Name="MemberActive" Grid.Column="3" Content="Active" Margin="16,0,0,0" VerticalAlignment="Center"
                                   IsChecked="{Binding IsActive, Mode=TwoWay}" AutomationProperties.Name="{Binding Name, StringFormat=Active speaker {0}}"
                                   ToolTip="Include this speaker in new meetings. Changes save immediately."/>
@@ -488,19 +714,19 @@
                   <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="132"/></Grid.ColumnDefinitions>
                     <StackPanel>
-                      <TextBlock Text="Speaker name" FontSize="13" Foreground="{StaticResource Muted}" Margin="0,0,0,6"/>
+                      <TextBlock Text="Speaker name" FontSize="13" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
                       <TextBox x:Name="MemberNameInput" MaxLength="120" AutomationProperties.Name="Saved speaker name"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                      <TextBlock Text="Personal time" FontSize="13" Foreground="{StaticResource Muted}" Margin="0,0,0,6"/>
+                      <TextBlock Text="Personal time" FontSize="13" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
                       <TextBox x:Name="MemberPersonalTimeInput" MaxLength="6" AutomationProperties.Name="Personal time override"
                                ToolTip="Enter seconds or m:ss. Leave blank for the meeting default."/>
                     </StackPanel>
                   </Grid>
                   <TextBlock Text="Enter seconds or m:ss. Blank uses the default. Press Enter to save the selected speaker." TextWrapping="Wrap" FontSize="12"
-                             Foreground="{StaticResource Muted}" Margin="0,6,0,0"/>
+                             Foreground="{DynamicResource Muted}" Margin="0,6,0,0"/>
                   <WrapPanel Margin="0,8,0,0">
-                    <Button x:Name="SaveMemberButton" Content="Save speaker" Background="{DynamicResource AccentBrush}" Foreground="#172435" BorderBrush="Transparent"
+                    <Button x:Name="SaveMemberButton" Content="Save speaker" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}" BorderBrush="Transparent"
                             Margin="0,0,8,0" Padding="10,8" ToolTip="Save the selected speaker's name and personal time"/>
                     <Button x:Name="AddMemberButton" Content="Add speaker" Padding="10,8"/>
                     <TextBlock x:Name="MemberSaveStatus" Foreground="{DynamicResource AccentBrush}" FontSize="12" Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -508,7 +734,7 @@
                   <WrapPanel Margin="0,8,0,0">
                     <Button x:Name="MoveMemberUpButton" Content="↑ Up" Margin="0,0,8,0" Padding="10,8" ToolTip="Move the selected speaker up in the saved roster"/>
                     <Button x:Name="MoveMemberDownButton" Content="↓ Down" Margin="0,0,8,0" Padding="10,8" ToolTip="Move the selected speaker down in the saved roster"/>
-                    <Button x:Name="RemoveMemberButton" Content="Remove" Foreground="#FFC5B4" Padding="10,8" ToolTip="Remove the selected speaker from this saved roster"/>
+                    <Button x:Name="RemoveMemberButton" Content="Remove" Foreground="{DynamicResource DangerBrush}" Padding="10,8" ToolTip="Remove the selected speaker from this saved roster"/>
                   </WrapPanel>
                 </StackPanel>
               </Grid>
@@ -522,7 +748,7 @@
             <Border Background="{DynamicResource PanelBrush}" CornerRadius="12" Padding="16">
               <StackPanel>
                 <TextBlock Text="Meeting rules" FontSize="18" FontWeight="Medium"/>
-                <TextBlock Text="Shared time covers questions and overtime. It starts when the personal timer expires or you select Start discussion." Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,16"/>
+                <TextBlock Text="Shared time covers questions and overtime. It starts when the personal timer expires or you select Start discussion." Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,16"/>
                 <WrapPanel>
                   <TextBlock Text="Per speaker" VerticalAlignment="Center" Margin="0,0,8,8" FontSize="12"/>
                   <TextBox x:Name="PersonalSetting" Width="64" MaxLength="6" Text="1:30" Margin="0,0,16,8" AutomationProperties.Name="Personal duration in minutes and seconds"/>
@@ -531,57 +757,45 @@
                   <Button x:Name="ApplySettingsButton" Content="Apply" Margin="0,0,24,8" Padding="12,8"/>
                   <CheckBox x:Name="TopmostCheck" Content="Always on top" VerticalAlignment="Center" Margin="0,0,0,8"/>
                 </WrapPanel>
-                <TextBlock x:Name="SettingsHint" Text="Enter m:ss or whole minutes." FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="SettingsHint" Text="Enter m:ss or whole minutes." FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
               </StackPanel>
             </Border>
             <Border Background="{DynamicResource PanelBrush}" CornerRadius="12" Margin="0,12,0,0" Padding="16">
               <StackPanel>
-                <TextBlock Text="Overtime rankings" FontSize="18" FontWeight="Medium"/>
-                <TextBlock Text="All-time percentage of completed turns where the personal timer expired." Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,12"/>
-                <TextBlock x:Name="EmptyOvertimeHistory" Text="Rankings appear after the first completed turn." Foreground="{StaticResource Muted}" FontSize="13"/>
-                <DataGrid x:Name="OvertimeTable" AutomationProperties.Name="Overtime rankings" MaxHeight="288"
-                          AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="False"
-                          HeadersVisibility="Column" SelectionMode="Single" Visibility="Collapsed" FontSize="13" RowHeight="32"
-                          Background="{DynamicResource PanelBrush}" RowBackground="{DynamicResource SurfaceBrush}" AlternatingRowBackground="{DynamicResource AlternateBrush}" Foreground="#EDF2F7"
-                          BorderBrush="{DynamicResource DividerBrush}" GridLinesVisibility="None" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                  <DataGrid.Resources>
-                    <Style x:Key="TableText" TargetType="TextBlock">
-                      <Setter Property="Margin" Value="10,0"/>
-                      <Setter Property="VerticalAlignment" Value="Center"/>
-                      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-                    </Style>
-                    <Style x:Key="SpeakerText" TargetType="TextBlock" BasedOn="{StaticResource TableText}">
-                      <Setter Property="ToolTip" Value="{Binding Name}"/>
-                    </Style>
-                  </DataGrid.Resources>
-                  <DataGrid.ColumnHeaderStyle>
-                    <Style TargetType="DataGridColumnHeader">
-                      <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
-                      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-                      <Setter Property="Padding" Value="10,8"/>
-                      <Setter Property="FontWeight" Value="Medium"/>
-                    </Style>
-                  </DataGrid.ColumnHeaderStyle>
-                  <DataGrid.CellStyle>
-                    <Style TargetType="DataGridCell">
-                      <Setter Property="BorderBrush" Value="Transparent"/>
-                      <Style.Triggers>
-                        <Trigger Property="IsSelected" Value="True">
-                          <Setter Property="Background" Value="{DynamicResource SelectionBrush}"/>
-                          <Setter Property="Foreground" Value="#EDF2F7"/>
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
-                      </Style.Triggers>
-                    </Style>
-                  </DataGrid.CellStyle>
-                  <DataGrid.Columns>
-                    <DataGridTextColumn Header="Speaker" Width="*" Binding="{Binding Name}" ElementStyle="{StaticResource SpeakerText}"/>
-                    <DataGridTextColumn Header="Team" Width="*" Binding="{Binding TeamName}" ElementStyle="{StaticResource SpeakerText}"/>
-                    <DataGridTextColumn Header="Overtime rate" Width="115" Binding="{Binding OvertimeRate, StringFormat=P1}" ElementStyle="{StaticResource TableText}"/>
-                    <DataGridTextColumn Header="Overtime turns" Width="115" Binding="{Binding OvertimeTurns}" ElementStyle="{StaticResource TableText}"/>
-                    <DataGridTextColumn Header="Total turns" Width="96" Binding="{Binding CompletedTurns}" ElementStyle="{StaticResource TableText}"/>
-                  </DataGrid.Columns>
-                </DataGrid>
+                <DockPanel Margin="0,0,0,8">
+                  <ComboBox x:Name="RankingFilter" Width="208" DockPanel.Dock="Right" AutomationProperties.Name="Filter rankings by team"
+                            ItemTemplate="{StaticResource SavedRosterName}" TextSearch.TextPath="Name"/>
+                  <TextBlock Text="Overtime rankings" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock Text="How often the personal timer expired, shown as a percentage and as overtime turns / completed turns. Early discussion doesn’t count as overtime."
+                           Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,16"/>
+                <TextBlock x:Name="EmptyOvertimeHistory" Text="Rankings appear after the first completed turn." Foreground="{DynamicResource Muted}" FontSize="13"/>
+                <ListBox x:Name="OvertimeTable" AutomationProperties.Name="Overtime rankings" MaxHeight="288" Visibility="Collapsed"
+                         Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="6,4">
+                        <StackPanel x:Name="RankName" DockPanel.Dock="Left" Width="232" Margin="0,0,12,0">
+                          <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                          <TextBlock Text="{Binding TeamName}" FontSize="13" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding TeamName}"/>
+                        </StackPanel>
+                        <Grid VerticalAlignment="Center">
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="104"/></Grid.ColumnDefinitions>
+                          <ProgressBar Value="{Binding OvertimeRate, Mode=OneWay}" Maximum="1" Height="7" Foreground="{DynamicResource Muted}" Background="{DynamicResource DividerBrush}" AutomationProperties.Name="Overtime rate"/>
+                          <TextBlock Grid.Column="1" Text="{Binding OvertimeRate, StringFormat=P1}" FontSize="14" TextAlignment="Right" Typography.NumeralAlignment="Tabular"/>
+                          <TextBlock Grid.Column="2" Text="{Binding Counts}" FontSize="14" TextAlignment="Right" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource Muted}"/>
+                        </Grid>
+                      </DockPanel>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="Stacked">
+                          <Setter TargetName="RankName" Property="DockPanel.Dock" Value="Top"/>
+                          <Setter TargetName="RankName" Property="Width" Value="Auto"/>
+                          <Setter TargetName="RankName" Property="Margin" Value="0,0,0,6"/>
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -589,46 +803,92 @@
       </TabItem>
       <TabItem x:Name="SettingsTab" Header="Settings">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Settings">
-          <Grid Margin="24,16,24,16" MinWidth="548" MaxWidth="820" VerticalAlignment="Top">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="3*" MinWidth="336"/>
-              <ColumnDefinition Width="12"/>
-              <ColumnDefinition Width="2*"/>
-            </Grid.ColumnDefinitions>
+          <StackPanel Margin="12,16" Width="584">
             <Border Background="{DynamicResource PanelBrush}" CornerRadius="12" Padding="16">
               <StackPanel>
-                <TextBlock Text="Timer sounds" FontSize="18" FontWeight="Medium"/>
+                <Grid Margin="4,0,4,12">
+                  <TextBlock Text="Color theme" FontSize="18" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="ThemePreviewHint" Text="Hover to preview Focus mode" Foreground="{DynamicResource Muted}"
+                             FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+                <ListBox x:Name="ThemePicker" AutomationProperties.Name="Color theme" SelectedValuePath="Theme" TextSearch.TextPath="Name"
+                         Background="Transparent" BorderThickness="0" Padding="0" SelectionMode="Single"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                  <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel IsItemsHost="True"/></ItemsPanelTemplate>
+                  </ListBox.ItemsPanel>
+                  <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                      <Setter Property="Width" Value="174"/>
+                      <Setter Property="Margin" Value="4"/>
+                      <Setter Property="Cursor" Value="Hand"/>
+                      <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+                      <Setter Property="Template">
+                        <Setter.Value>
+                          <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="Tile" CornerRadius="10" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="2" Padding="6">
+                              <StackPanel>
+                                <Grid Height="62" IsHitTestVisible="False">
+                                  <Border Background="{Binding Canvas}" CornerRadius="6" Padding="10">
+                                    <Grid Height="42">
+                                      <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                      <Border Background="{Binding Surface}" CornerRadius="4"/>
+                                      <Border Background="{Binding Accent}" Height="6" VerticalAlignment="Top" CornerRadius="2" Margin="5,8,5,0"/>
+                                      <Border Grid.Column="2" Background="{Binding Face}" CornerRadius="4"/>
+                                      <TextBlock Grid.Column="2" Text="01:30" Foreground="{Binding Progress}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                      <Border Grid.Column="2" Background="{Binding Progress}" Margin="6,0,20,4" Height="2" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                  </Border>
+                                  <Decorator x:Name="PreviewHost"/>
+                                </Grid>
+                                <DockPanel Margin="2,6,2,2">
+                                  <TextBlock x:Name="SelectedMark" DockPanel.Dock="Right" Text="✓" Foreground="{DynamicResource AccentBrush}" Visibility="Hidden" FontWeight="Bold"/>
+                                  <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextBrush}" FontSize="13" FontWeight="Medium"/>
+                                </DockPanel>
+                              </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                              <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="SelectedMark" Property="Visibility" Value="Visible"/>
+                              </Trigger>
+                              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource TextBrush}"/></Trigger>
+                            </ControlTemplate.Triggers>
+                          </ControlTemplate>
+                        </Setter.Value>
+                      </Setter>
+                    </Style>
+                  </ListBox.ItemContainerStyle>
+                </ListBox>
+              </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource PanelBrush}" CornerRadius="12" Padding="20,16" Margin="0,12,0,0">
+              <StackPanel>
+                <TextBlock Text="Timer sounds" FontSize="18" FontWeight="SemiBold"/>
                 <CheckBox x:Name="SoundCheck" Content="Play timer alerts" IsChecked="True" Margin="0,12,0,16" HorizontalAlignment="Left"/>
                 <TextBlock Text="Overtime sound" FontSize="13" Margin="0,0,0,6"/>
                 <WrapPanel>
-                  <ComboBox x:Name="OvertimeSoundPicker" Width="192" MinHeight="34" Padding="8,4" Foreground="#16263A"
+                  <ComboBox x:Name="OvertimeSoundPicker" Width="420" MinHeight="34" Padding="8,4"
                             VerticalContentAlignment="Center" Margin="0,0,12,8" AutomationProperties.Name="Overtime sound"/>
                   <Button x:Name="TestSoundButton" Content="Test sound" Padding="12,8" Margin="0,0,0,8"/>
                 </WrapPanel>
-                <Grid HorizontalAlignment="Left" Width="304" Margin="0,8,0,0">
+                <Grid HorizontalAlignment="Left" Width="544" Margin="0,8,0,0">
                   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                   <TextBlock Text="Alert volume" FontSize="13"/>
                   <TextBlock Text="{Binding Value, ElementName=VolumeSlider, StringFormat={}{0:0}%}" FontSize="13"
-                             Foreground="{StaticResource Muted}" HorizontalAlignment="Right"/>
+                             Foreground="{DynamicResource Muted}" HorizontalAlignment="Right"/>
                   <Slider x:Name="VolumeSlider" Grid.Row="1" Minimum="0" Maximum="100" Value="100" TickFrequency="1" IsSnapToTickEnabled="True"
                           LargeChange="10" SmallChange="1" IsMoveToPointEnabled="True" Margin="0,6,0,0" AutomationProperties.Name="Alert volume"/>
                 </Grid>
               </StackPanel>
             </Border>
-            <Border Grid.Column="2" Background="{DynamicResource PanelBrush}" CornerRadius="12" Padding="16" VerticalAlignment="Top">
-              <StackPanel>
-                <TextBlock Text="Appearance" FontSize="18" FontWeight="Medium"/>
-                <TextBlock Text="Color theme" FontSize="13" Margin="0,12,0,6"/>
-                <ComboBox x:Name="ThemePicker" MinHeight="34" Padding="8,4" Foreground="#16263A"
-                          VerticalContentAlignment="Center" AutomationProperties.Name="Color theme"/>
-              </StackPanel>
-            </Border>
-          </Grid>
+          </StackPanel>
         </ScrollViewer>
       </TabItem>
     </TabControl>
-    <Border x:Name="NoticeBorder" Grid.Row="2" Background="#493C2A" CornerRadius="8" Margin="24,0,24,12" Padding="12,8" Visibility="Collapsed">
-      <DockPanel><Button x:Name="DismissNoticeButton" DockPanel.Dock="Right" Content="Dismiss" Padding="8,4" Margin="12,0,0,0"/><TextBlock x:Name="NoticeText" Foreground="#FFE3AC" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+    <Border x:Name="NoticeBorder" Grid.Row="2" Background="{DynamicResource NoticeBrush}" CornerRadius="8" Margin="24,0,24,12" Padding="12,8" Visibility="Collapsed">
+      <DockPanel><Button x:Name="DismissNoticeButton" DockPanel.Dock="Right" Content="Dismiss" Padding="8,4" Margin="12,0,0,0"/><TextBlock x:Name="NoticeText" Foreground="{DynamicResource NoticeTextBrush}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
     </Border>
     <Canvas x:Name="QueueDragOverlay" Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True">
       <Border x:Name="QueueDropMarker" Height="2" CornerRadius="1" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>

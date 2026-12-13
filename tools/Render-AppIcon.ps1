@@ -4,6 +4,13 @@ Add-Type -AssemblyName PresentationCore, PresentationFramework, WindowsBase
 $assetDirectory = Join-Path (Split-Path $PSScriptRoot -Parent) 'src\Roundtime.App\Assets'
 $markFile = [System.IO.File]::OpenRead((Join-Path $assetDirectory 'Roundtime.Mark.xaml'))
 try { $mark = [System.Windows.Markup.XamlReader]::Load($markFile) } finally { $markFile.Dispose() }
+# The installed Windows icon keeps its original colors outside the themed window.
+$image = New-Object System.Windows.Controls.Image
+$image.Resources['CanvasBrush'] = [System.Windows.Media.Brush]'#111B29'
+$image.Resources['AccentBrush'] = [System.Windows.Media.Brush]'#C9F36B'
+$image.Resources['TextBrush'] = [System.Windows.Media.Brush]'#F2F5F8'
+$image.Source = $mark
+$mark = $mark.CloneCurrentValue()
 $mark.Freeze()
 $sizes = @(16, 20, 24, 32, 40, 48, 64, 128, 256)
 $frames = @()

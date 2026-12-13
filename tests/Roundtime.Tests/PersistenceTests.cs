@@ -34,6 +34,37 @@ internal static class PersistenceTests
                 string notice; var saved = new SettingsStore(Path.Combine(folder, "missing.json")).Load(out notice);
                 Check(notice == null && saved.Teams.Single().Members.Count == 0 && saved.Settings.PersonalSeconds == 90, "Defaults expected");
             });
+            test("Match theme is the default and fixed alerts keep their saved IDs", () => {
+                var path = Path.Combine(folder, "sounds.json");
+                var store = new SettingsStore(path);
+                string notice;
+                Check(store.Load(out notice).OvertimeSound == OvertimeSound.MatchTheme, "Default sound");
+                var original = new[] { OvertimeSound.Classic, OvertimeSound.GlassChime, OvertimeSound.MorningAlarm, OvertimeSound.JingleBells };
+                for (int i = 0; i < original.Length; i++)
+                {
+                    File.WriteAllText(path, "{\"OvertimeSound\":" + i + ",\"Theme\":5}");
+                    Check(store.Load(out notice).OvertimeSound == original[i], "Legacy alert " + i);
+                }
+                foreach (OvertimeSound sound in Enum.GetValues(typeof(OvertimeSound)))
+                {
+                    Check(store.Save(new SavedConfiguration { OvertimeSound = sound }) == null, "Save " + sound);
+                    Check(store.Load(out notice).OvertimeSound == sound && notice == null, "Reload " + sound);
+                }
+            });
+            test("Theme IDs survive relaunch independently of sound and unknown IDs fall back to Classic", () => {
+                var store = new SettingsStore(Path.Combine(folder, "themes.json"));
+                foreach (int id in new[] { 0, 1, 2, 3, 4, 5, 999 })
+                {
+                    var config = new SavedConfiguration { Theme = (ColorTheme)id, OvertimeSound = OvertimeSound.JingleBells,
+                        AlertVolume = 37, Settings = new MeetingSettings { SoundEnabled = false } };
+                    Check(store.Save(config) == null, "Save theme");
+                    string notice;
+                    var actual = store.Load(out notice);
+                    Check(notice == null && (int)actual.Theme == (id == 999 ? 0 : id), "Wrong theme for ID " + id);
+                    Check(actual.OvertimeSound == OvertimeSound.JingleBells && actual.AlertVolume == 37 && !actual.Settings.SoundEnabled,
+                        "Theme changed sound settings");
+                }
+            });
             test("Team roundtrip preserves rosters, Unicode names, duplicate names, order and team selection", () => {
                 var store = new SettingsStore(Path.Combine(folder, "nested", "settings.json"));
                 var first = CreateTeam("Engineering", "Саша", "B", "Саша");

@@ -8,8 +8,12 @@ using System.Web.Script.Serialization;
 
 namespace Roundtime.Core
 {
-    public enum OvertimeSound { Classic = 0, GlassChime = 1, MorningAlarm = 2, JingleBells = 3 }
-    public enum ColorTheme { Classic = 0, Forest = 1, Plum = 2, Holiday = 3 }
+    public enum OvertimeSound
+    {
+        Classic = 0, GlassChime = 1, MorningAlarm = 2, JingleBells = 3,
+        ClockChime = 4, Birdsong = 5, PetalHarp = 6, Sunbeam = 7, Starlight = 8, MatchTheme = 9
+    }
+    public enum ColorTheme { Classic = 0, Forest = 1, Plum = 2, Holiday = 3, Light = 4, Midnight = 5 }
 
     public sealed class OvertimeRecord
     {
@@ -40,6 +44,7 @@ namespace Roundtime.Core
             SelectedTeamId = Teams[0].Id;
             OvertimeHistory = new List<OvertimeRecord>();
             Settings = new MeetingSettings();
+            OvertimeSound = OvertimeSound.MatchTheme;
             AlertVolume = 100;
         }
     }
