@@ -24,6 +24,8 @@ internal static class LayoutTests
     {
         try
         {
+            CheckMeetingFits();
+            CheckQueueLabels();
             Window window;
             using (var input = File.OpenRead(args[0])) window = (Window)XamlReader.Load(input);
             if (window.MinWidth > 640 || window.MinHeight > 480)
@@ -81,6 +83,7 @@ internal static class LayoutTests
             CheckReachable(window, root, (ScrollViewer)settingsTab.Content,
                 "SoundCheck", "OvertimeSoundPicker", "VolumeSlider", "TestSoundButton", "ThemePicker");
             Console.WriteLine("PASS Sound and theme settings are reachable in a small work area");
+            CheckTimerCues();
             CheckPreferences();
             Console.WriteLine("PASS Themes apply immediately and alert preferences survive relaunch");
             CheckAlertAudio();
@@ -103,6 +106,125 @@ internal static class LayoutTests
         root.Measure(new Size(width, height));
         root.Arrange(new Rect(0, 0, width, height));
         root.UpdateLayout();
+    }
+
+    private static void WithMeeting(string json, Action<MainWindow> check, Func<double> clock = null)
+    {
+        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Guid.NewGuid() + ".json");
+        File.WriteAllText(path, json);
+        try
+        {
+            var app = new MainWindow(path, clock);
+            var window = app.Window;
+            try { check(app); }
+            finally { window.Close(); }
+        }
+        finally { File.Delete(path); }
+    }
+
+    private static void CheckQueueLabels()
+    {
+        WithMeeting("{\"Names\":[\"Alex\",\"Sam\",\"Casey\"]}", app => {
+            var window = app.Window;
+            var queue = (ListBox)window.FindName("SpeakerList");
+            Action<string> check = first => {
+                var labels = queue.Items.Cast<QueueEntry>().Select(row => row.Status);
+                if (!labels.SequenceEqual(new[] { first, "Next", "Waiting" }))
+                    throw new Exception("Expected " + first + " at the front of the queue, got " + string.Join(", ", labels));
+            };
+            check("First up");
+            queue.SelectedIndex = 1;
+            ClickButton(window, "UpButton");
+            AssertQueue(queue, "Sam", "Alex", "Casey");
+            check("First up");
+            ClickButton(window, "StartButton");
+            check("Now");
+        });
+        Console.WriteLine("PASS First up follows queue edits and becomes Now when the meeting starts");
+    }
+
+    private static void CheckMeetingFits()
+    {
+        WithMeeting("{\"Names\":[\"Avery\",\"Avery\",\"Casey\",\"D\",\"E\",\"F\"],\"Settings\":{\"PersonalSeconds\":3600,\"SharedSeconds\":14400}}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            var view = (ScrollViewer)((TabItem)window.FindName("MeetingTab")).Content;
+            foreach (var size in new[] { new Size(624,300), new Size(640,440), new Size(800,600), new Size(960,540),
+                new Size(1007,659), new Size(1008,660), new Size(1080,660), new Size(1132,740), new Size(1440,900) })
+            {
+                Arrange(root, size.Width, size.Height);
+                var presenter = (ScrollContentPresenter)view.Template.FindName("PART_ScrollContentPresenter", view);
+                foreach (string name in new[] { "PersonalTime", "SharedTime", "CurrentName", "StartButton", "DiscussButton", "NextButton", "PhaseLabel" })
+                {
+                    var item = (FrameworkElement)window.FindName(name);
+                    if (item == null || item.ActualWidth == 0 || !new Rect(presenter.RenderSize).Contains(
+                        item.TransformToAncestor(presenter).TransformBounds(new Rect(item.RenderSize))))
+                        throw new Exception(name + " is not visible without scrolling at " + size);
+                }
+                var digits = (TextBlock)window.FindName("PersonalTime");
+                if (digits.TransformToAncestor(root).TransformBounds(new Rect(digits.RenderSize)).Height < 42)
+                    throw new Exception("Countdown collapsed at " + size);
+                if (size.Width == 1080)
+                {
+                    var list = (ListBox)window.FindName("SpeakerList");
+                    var fifth = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(4);
+                    if (fifth == null || fifth.TranslatePoint(new Point(), list).Y + fifth.ActualHeight > list.ActualHeight)
+                        throw new Exception("Five speakers should fit.");
+                }
+            }
+            Arrange(root, 640, 440);
+            ClickButton(window, "QueueToggle");
+            root.UpdateLayout();
+            CheckReachable(window, root, view, "SpeakerList", "RemoveButton");
+            ClickButton(window, "QueueToggle");
+            var next = (TextBlock)window.FindName("UpNext");
+            if (!next.Text.Contains("Avery")) throw new Exception("Namesakes must be separate turns.");
+            ClickButton(window, "StartButton");
+            ClickButton(window, "NextButton");
+            if (!next.Text.Contains("Casey")) throw new Exception("Up next did not advance.");
+            ClickButton(window, "DiscussButton");
+            ClickButton(window, "StartButton");
+            Arrange(root, 640, 440);
+            if (!next.Text.Contains("Casey") || view.ScrollableHeight > 0 || view.ScrollableWidth > 0)
+                throw new Exception("Paused discussion should retain a visible next speaker.");
+        });
+        WithMeeting("{}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            Arrange(root, 640, 440);
+            ClickButton(window, "QueueToggle");
+            CheckQueueScroll(window, root, (ScrollViewer)((TabItem)window.FindName("MeetingTab")).Content, 640, 440);
+        });
+        Console.WriteLine("PASS Meeting fits without panning and previews the next speaker");
+    }
+
+    private static void CheckTimerCues()
+    {
+        double time = 0;
+        WithMeeting("{\"Names\":[\"Sam\"],\"Settings\":{\"PersonalSeconds\":90,\"SharedSeconds\":18,\"SoundEnabled\":false}}", app => {
+            var window = app.Window;
+            var phase = (TextBlock)window.FindName("PhaseLabel");
+            ClickButton(window, "StartButton");
+            if (phase.Text != "Speaking") throw new Exception("Unexpected initial warning");
+            Action<double, string> expect = (now, label) => {
+                time = now;
+                app.RefreshMeeting();
+                if (!phase.Text.Contains(label)) throw new Exception("Expected " + label + " at " + now + " but saw " + phase.Text);
+            };
+            expect(75, "Wrap up");
+            expect(85, "Ending soon");
+            expect(90, "Discussion");
+            expect(104, "Discussion");
+            expect(105, "Wrap up");
+            expect(107, "Ending soon");
+            ClickButton(window, "StartButton");
+            if (phase.Text != "Paused · Discussion") throw new Exception("Paused warning");
+            ClickButton(window, "StartButton");
+            expect(109, "Shared overtime");
+            if (((TextBlock)window.FindName("SharedTime")).Text != "−00:01")
+                throw new Exception("Signed overtime must remain visible");
+        }, () => time);
+        Console.WriteLine("PASS Warnings scale with each budget and pause freezes the phase");
     }
 
     private static void CheckPreferences()
@@ -244,6 +366,7 @@ internal static class LayoutTests
                 var dragData = new DataObject(typeof(QueueEntry).FullName, moving.Id);
                 RaiseDragEvent(target, dragData, DragDrop.PreviewDropEvent);
                 AssertQueue(queue, "Avery", "Casey", "Morgan");
+                if (!((TextBlock)window.FindName("UpNext")).Text.Contains("Casey")) throw new Exception("Stale next speaker after drag.");
                 queue.SelectedIndex = 1;
                 ClickButton(window, "RemoveButton");
                 AssertQueue(queue, "Avery", "Morgan");
@@ -301,6 +424,8 @@ internal static class LayoutTests
                 ClickButton(window, "RemoveButton");
                 var root = (FrameworkElement)window.Content;
                 Arrange(root, 640, 440);
+                ClickButton(window, "QueueToggle");
+                root.UpdateLayout();
                 CheckReachable(window, root, (ScrollViewer)((TabItem)window.FindName("MeetingTab")).Content,
                     "RemovedSpeakers", "RestoreButton");
                 removed.SelectedItem = removed.Items.Cast<Speaker>().Single(s => s.Name == "Morgan");
@@ -309,6 +434,7 @@ internal static class LayoutTests
                 ClickButton(window, "NextButton");
                 ClickButton(window, "NextButton");
                 AssertQueue(queue);
+                if (((TextBlock)window.FindName("UpNext")).Visibility == Visibility.Visible) throw new Exception("Unexpected next speaker after finish.");
                 ClickButton(window, "RestoreButton");
                 AssertQueue(queue, "Casey");
                 if (removed.Items.Count != 0 || ((Grid)window.FindName("RestorePanel")).Visibility != Visibility.Collapsed ||

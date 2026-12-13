@@ -66,7 +66,7 @@ namespace Roundtime.App
             var team = MeetingTeam;
             var roster = team == null ? Enumerable.Empty<RosterMember>() : team.Members.Where(member => member.IsActive);
             meetingRosterMembers = roster.ToDictionary(member => member.Id);
-            meeting = new Meeting(() => clock.Elapsed.TotalSeconds,
+            meeting = new Meeting(clock,
                 roster.Select(member => new Speaker(member.Id, member.Name, member.PersonalSeconds)), configuration.Settings);
             meeting.Alert += delegate(AlertKind kind) {
                 if (configuration.Settings.SoundEnabled) PlayAlert(kind);

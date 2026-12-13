@@ -9,6 +9,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Automation.Peers;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Roundtime.Core;
@@ -22,10 +24,11 @@ namespace Roundtime.App
         public string Name { get { return speaker.Name; } }
         public string Status { get; private set; }
 
-        public QueueEntry(Speaker speaker, Speaker active)
+        public QueueEntry(Speaker speaker, int index, bool meetingStarted)
         {
             this.speaker = speaker;
-            Status = speaker == active ? "Speaking now" : "Waiting";
+            if (index == 0) Status = meetingStarted ? "Now" : "First up";
+            else Status = index == 1 ? "Next" : "Waiting";
         }
     }
 
@@ -36,18 +39,21 @@ namespace Roundtime.App
         private readonly SettingsStore store;
         private readonly SoundService sounds = new SoundService();
         private readonly DispatcherTimer refresh = new DispatcherTimer();
-        private readonly Stopwatch clock = Stopwatch.StartNew();
+        private readonly Func<double> clock;
         private readonly ListBox list;
         private bool canPersist;
         private bool initializing = true;
         public Window Window { get; private set; }
 
         private T Control<T>(string name) where T : FrameworkElement { return (T)Window.FindName(name); }
-        private static Brush Brush(string color) { return new SolidColorBrush((Color)ColorConverter.ConvertFromString(color)); }
         private QueueEntry Selection { get { return list.SelectedItem as QueueEntry; } }
 
-        public MainWindow(string settingsPath)
+        public MainWindow(string settingsPath) : this(settingsPath, null) { }
+
+        internal MainWindow(string settingsPath, Func<double> timeSource)
         {
+            var elapsed = Stopwatch.StartNew();
+            clock = timeSource ?? (() => elapsed.Elapsed.TotalSeconds);
             using (Stream xaml = Assembly.GetExecutingAssembly().GetManifestResourceStream("Roundtime.MainWindow.xaml"))
                 Window = (Window)XamlReader.Load(xaml);
             using (Stream icon = Assembly.GetExecutingAssembly().GetManifestResourceStream("Roundtime.Icon.ico"))
@@ -82,18 +88,14 @@ namespace Roundtime.App
             WireControls(dragFeedback);
             WireTeamControls(dragFeedback);
             WirePreferences();
+            WireMeetingLayout();
             RefreshTeamLists(MeetingTeam);
             LoadMeetingRoster();
             initializing = false;
             RenderOvertimeHistory();
             if (notice != null) ShowNotice(notice);
             refresh.Interval = TimeSpan.FromMilliseconds(100);
-            refresh.Tick += delegate {
-                var oldState = meeting.State;
-                meeting.Tick();
-                if (oldState != meeting.State) RebuildQueue(null);
-                Render();
-            };
+            refresh.Tick += delegate { RefreshMeeting(); };
             refresh.Start();
             Window.Loaded += delegate { Control<ComboBox>("MeetingTeam").Focus(); };
             Window.Closing += delegate {
@@ -101,6 +103,14 @@ namespace Roundtime.App
                 refresh.Stop();
                 sounds.Dispose();
             };
+        }
+
+        internal void RefreshMeeting()
+        {
+            var oldState = meeting.State;
+            meeting.Tick();
+            if (oldState != meeting.State) RebuildQueue(null);
+            Render();
         }
 
         private void WireControls(SpeakerDragFeedback dragFeedback)
@@ -129,6 +139,12 @@ namespace Roundtime.App
                 row => meeting.Speakers.Any(speaker => speaker.Id == row.Id && IsWaiting(speaker)),
                 (source, target) => ChangeMeetingQueue(() => meeting.Move(source.Id, meeting.Speakers.ToList().FindIndex(speaker => speaker.Id == target.Id))));
             Window.PreviewKeyDown += delegate(object sender, KeyEventArgs e) {
+                if (e.Key == Key.Escape && queueOpen && Control<Button>("QueueToggle").Visibility == Visibility.Visible && Control<TabItem>("MeetingTab").IsSelected)
+                {
+                    Control<Button>("QueueToggle").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    e.Handled = true;
+                    return;
+                }
                 if (Keyboard.Modifiers != ModifierKeys.Alt) return;
                 Key key = e.Key == Key.System ? e.SystemKey : e.Key;
                 if (key == Key.S) { Act(meeting.StartOrTogglePause); e.Handled = true; }
@@ -207,9 +223,15 @@ namespace Roundtime.App
         {
             if (!selectedId.HasValue && Selection != null) selectedId = Selection.Id;
             var active = meeting.ActiveSpeaker;
-            var rows = meeting.Speakers.Where(s => !s.Completed).OrderByDescending(s => s == active)
-                .Select(s => new QueueEntry(s, active)).ToList();
+            var remaining = meeting.Speakers.Where(s => !s.Completed).OrderByDescending(s => s == active).ToList();
+            var next = remaining.Skip(1).FirstOrDefault();
+            var upNext = Control<TextBlock>("UpNext");
+            upNext.Text = next == null ? "" : "Up next   " + next.Name;
+            upNext.ToolTip = next == null ? null : next.Name;
+            upNext.Visibility = next == null ? Visibility.Hidden : Visibility.Visible;
+            var rows = remaining.Select((s, index) => new QueueEntry(s, index, meeting.HasStarted)).ToList();
             list.ItemsSource = rows;
+            UpdateQueueToggle();
             if (selectedId.HasValue) list.SelectedItem = rows.FirstOrDefault(r => r.Id == selectedId.Value);
             if (list.SelectedItem == null && active != null)
                 list.SelectedIndex = 0;
@@ -255,42 +277,40 @@ namespace Roundtime.App
             var state = meeting.State;
             var active = meeting.ActiveSpeaker;
             bool discussing = meeting.Phase == MeetingState.Discussion;
-            Grid.SetRow(Control<Border>("PersonalCard"), discussing ? 2 : 0);
-            Grid.SetRow(Control<Border>("SharedCard"), discussing ? 0 : 2);
+            Grid.SetRow(Control<Viewbox>("PersonalCard"), discussing ? 4 : 1);
+            Grid.SetRow(Control<Viewbox>("SharedCard"), discussing ? 1 : 4);
             string name = active != null ? active.Name : state == MeetingState.Finished ? "Meeting complete" : meeting.Speakers.Count > 0 ? meeting.Speakers[0].Name : "Ready for your team";
             Control<TextBlock>("CurrentName").Text = name;
             Control<TextBlock>("CurrentName").ToolTip = name;
             Control<TextBlock>("ProgressLabel").Text = meeting.Speakers.Count(s => s.Completed) + " / " + meeting.Speakers.Count + " finished";
             Control<TextBlock>("PersonalTime").Text = FormatTime(meeting.PersonalRemaining);
-            Control<ProgressBar>("PersonalProgress").Value = Math.Max(0, meeting.PersonalRemaining / meeting.PersonalAllowance);
-            string hint;
-            if (state == MeetingState.Ready) hint = meeting.Speakers.Count == 0 ? "Choose a team with speakers to get started" : "Start when everyone is ready";
-            else if (state == MeetingState.Finished) hint = "Standup complete. Reset whenever you're ready for another round.";
-            else if (discussing) hint = "Speaking time remaining";
-            else if (state == MeetingState.Paused) hint = "Both timers are paused. Resume when you're ready.";
-            else hint = "Progress, plans, blockers";
-            Control<TextBlock>("PersonalHint").Text = hint;
-            var sharedTime = Control<TextBlock>("SharedTime");
-            var sharedTitle = Control<TextBlock>("SharedTitle");
-            sharedTime.Text = FormatTime(meeting.SharedRemaining);
-            bool exhausted = meeting.SharedRemaining <= 0;
-            sharedTitle.Text = exhausted ? "Shared budget exhausted" : "Shared discussion";
-            if (exhausted)
+            var balance = discussing ? meeting.SharedRemaining : meeting.PersonalRemaining;
+            var allowance = discussing ? meeting.SharedAllowance : meeting.PersonalAllowance;
+            Control<ProgressBar>("PersonalProgress").Value = Math.Max(0, Math.Min(1, balance / allowance));
+            Control<TextBlock>("SharedTime").Text = FormatTime(meeting.SharedRemaining);
+            var phase = discussing ? "Discussion" : "Speaking";
+            if (discussing && meeting.SharedRemaining <= 0) phase = "Shared overtime";
+            if (state == MeetingState.Ready) phase = "Ready";
+            if (state == MeetingState.Finished) phase = "Finished";
+            if (state == MeetingState.Paused) phase = "Paused · " + phase;
+            string tone = discussing && balance <= 0 ? "UrgentBrush" : "TimerTextBrush";
+            if ((state == MeetingState.Speaking || state == MeetingState.Discussion) && balance > 0)
             {
-                var warning = Brush(discussing ? "#9C3728" : "#FFB49C");
-                sharedTime.Foreground = warning;
-                sharedTitle.Foreground = warning;
+                if (balance <= Math.Min(5, allowance / 18))
+                {
+                    phase += " · Ending soon";
+                    tone = "UrgentBrush";
+                }
+                else if (balance <= Math.Min(15, allowance / 6))
+                {
+                    phase += " · Wrap up";
+                    tone = "WarningBrush";
+                }
             }
-            else
-            {
-                sharedTime.ClearValue(TextBlock.ForegroundProperty);
-                sharedTitle.ClearValue(TextBlock.ForegroundProperty);
-            }
-            string sharedHint = "For overtime and questions between speakers";
-            if (discussing && state == MeetingState.Paused) sharedHint = "Discussion paused. Resume when you're ready.";
-            else if (exhausted) sharedHint = "Overtime is shown below zero. You can keep going.";
-            else if (discussing) sharedHint = "Time for questions and clarifications.";
-            Control<TextBlock>("SharedHint").Text = sharedHint;
+            UpdatePhase(phase, tone, discussing);
+            Control<TextBlock>("ReserveLabel").Text = discussing
+                ? (meeting.PersonalRemaining > 0 ? "Personal time remaining" : "Personal time expired")
+                : (meeting.SharedRemaining <= 0 ? "Shared overtime" : "Shared discussion");
             var start = Control<Button>("StartButton");
             start.Content = state == MeetingState.Ready ? "_Start meeting" : state == MeetingState.Paused ? "Re_sume" : "Pau_se";
             start.IsEnabled = state != MeetingState.Finished && meeting.Speakers.Count > 0;
@@ -307,6 +327,23 @@ namespace Roundtime.App
             Control<ComboBox>("MeetingTeam").IsEnabled = CanSwitchTeams && configuration.Teams.Count > 0;
             UpdateTeamDeleteButton();
             Control<TextBlock>("SettingsHint").Text = meeting.HasStarted ? "Duration changes apply after Reset." : "Enter m:ss or whole minutes.";
+        }
+
+        private void UpdatePhase(string phase, string tone, bool discussing)
+        {
+            var label = Control<TextBlock>("PhaseLabel");
+            if (label.Text == phase) return;
+            label.Text = phase;
+            Control<TextBlock>("SharedTime").SetResourceReference(TextBlock.ForegroundProperty, discussing ? tone
+                : meeting.SharedRemaining <= 0 ? "DangerBrush" : "TextBrush");
+            Control<TextBlock>("PersonalTime").SetResourceReference(TextBlock.ForegroundProperty, discussing ? "TextBrush" : tone);
+            label.SetResourceReference(TextBlock.ForegroundProperty, tone);
+            Control<ProgressBar>("PersonalProgress").SetResourceReference(ProgressBar.ForegroundProperty,
+                tone == "TimerTextBrush" ? "TimerProgressBrush" : tone);
+            if (label.IsVisible && SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast)
+                label.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.7, 1, TimeSpan.FromMilliseconds(140)) { FillBehavior = FillBehavior.Stop });
+            var peer = UIElementAutomationPeer.FromElement(label);
+            if (peer != null) peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         }
 
         private void ApplyDurations()
