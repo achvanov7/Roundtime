@@ -24,6 +24,11 @@ namespace Roundtime.App
             Control<Button>("FocusButton").Click += delegate { SetFocusMode(true); };
             Control<Button>("ExitFocusButton").Click += delegate { SetFocusMode(false); };
             Control<Grid>("Stage").SizeChanged += delegate { UpdateRing(); };
+            Control<Border>("FocusScenery").SizeChanged += delegate { UpdateFocusScenery(); };
+            Window.Closed += delegate {
+                Control<Border>("FocusScenery").Background = null;
+                Control<Border>("ClassicDial").Background = null;
+            };
             Window.PreviewKeyDown += delegate(object sender, KeyEventArgs e) {
                 if (Keyboard.Modifiers != ModifierKeys.None || !Control<TabItem>("MeetingTab").IsSelected) return;
                 if (e.Key != Key.F11 && !(focusMode && e.Key == Key.Escape)) return;
@@ -79,9 +84,25 @@ namespace Roundtime.App
             }
             var root = Control<Grid>("Workspace");
             ApplyMeetingLayout(root.ActualWidth, root.ActualHeight);
+            UpdateFocusScenery();
             UpdateRing();
             if (enabled) exit.Focus();
             else if (previousFocus == null || !previousFocus.Focus()) Control<Button>("FocusButton").Focus();
+        }
+
+        private void UpdateFocusScenery()
+        {
+            var scenery = Control<Border>("FocusScenery");
+            bool show = focusMode && !SystemParameters.HighContrast;
+            var dial = Control<Border>("ClassicDial");
+            bool animate = SystemParameters.ClientAreaAnimation;
+            if (!show || configuration.Theme != ColorTheme.Classic) dial.Background = null;
+            else if (dial.Background == null || dial.Background.IsFrozen == animate)
+                dial.Background = FocusArt.MakeDial(animate);
+            scenery.Background = show && scenery.ActualWidth > 0 && scenery.ActualHeight > 0
+                ? FocusArt.Background(configuration.Theme, scenery.RenderSize, animate,
+                    (Geometry)Window.Resources["Flake"])
+                : null;
         }
 
         private void UpdateRing()
@@ -118,7 +139,8 @@ namespace Roundtime.App
             progress.Visibility = ring ? Visibility.Hidden : Visibility.Visible;
             active.StretchDirection = ring ? StretchDirection.Both : StretchDirection.DownOnly;
             reserve.StretchDirection = StretchDirection.DownOnly;
-            active.MaxWidth = ring ? diameter * (holiday ? .78 : .86) : double.PositiveInfinity;
+            double widthRatio = holiday ? .78 : configuration.Theme == ColorTheme.Classic ? .81 : .86;
+            active.MaxWidth = ring ? diameter * widthRatio : double.PositiveInfinity;
             double fraction = ring ? progress.Value : 0;
             if (fraction == lastFraction) return;
             lastFraction = fraction;

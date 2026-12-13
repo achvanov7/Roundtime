@@ -88,6 +88,7 @@ internal static class LayoutTests
             Console.WriteLine("PASS Sound and theme settings are reachable in a small work area");
             CheckFocusTransitions();
             CheckHolidayFocus();
+            CheckFocusArt();
             CheckTimerCues();
             CheckThemeContrast();
             CheckPreferences();
@@ -353,9 +354,51 @@ internal static class LayoutTests
             ClickButton(window, "FocusButton");
             Arrange(root, 1280, 720);
             if (bauble.Visibility == Visibility.Visible || arc.Data == null)
-                throw new Exception("Classic should retain the plain ring.");
+                throw new Exception("Classic should retain the countdown ring without the bauble.");
         }, () => time);
         Console.WriteLine("PASS Christmas Focus decorates both countdowns and preserves the compact and Classic views");
+    }
+
+    private static void CheckFocusArt()
+    {
+        WithMeeting("{\"Names\":[\"Alex\",\"Sam\"]}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            var scenery = (Border)window.FindName("FocusScenery");
+            var dial = (Border)window.FindName("ClassicDial");
+            var picker = (ListBox)window.FindName("ThemePicker");
+            Arrange(root, 1280, 720);
+            if (scenery.IsHitTestVisible || scenery.Background != null)
+                throw new Exception("Focus scenery must be decorative and absent in Meeting.");
+            var flake = (Geometry)window.Resources["Flake"];
+            ClickButton(window, "FocusButton");
+            foreach (ColorTheme theme in Enum.GetValues(typeof(ColorTheme)))
+            {
+                picker.SelectedValue = theme;
+                Arrange(root, 1280, 720);
+                bool classic = theme == ColorTheme.Classic;
+                Func<bool, Brush> create = animate => classic ? FocusArt.MakeDial(animate)
+                    : FocusArt.Background(theme, new Size(1280, 720), animate, flake);
+                if (!create(false).IsFrozen || create(true).CanFreeze)
+                    throw new Exception("Expected distinct still and animated artwork for " + theme);
+                if ((dial.Background != null) != (classic && !SystemParameters.HighContrast) ||
+                    (scenery.Background != null) != (!classic && !SystemParameters.HighContrast))
+                    throw new Exception("Incorrect Focus decorations for " + theme);
+                if (SystemParameters.HighContrast) continue;
+                var target = classic ? dial : scenery;
+                var art = (DrawingBrush)target.Background;
+                if (art.IsFrozen == SystemParameters.ClientAreaAnimation || art.Drawing.Bounds.IsEmpty)
+                    throw new Exception("Focus motion must follow Windows settings for " + theme);
+                app.RefreshMeeting();
+                if (art != target.Background) throw new Exception("Refreshing the timer restarted Focus scenery.");
+            }
+            picker.SelectedValue = ColorTheme.Holiday;
+            Arrange(root, 640, 440);
+            ClickButton(window, "ExitFocusButton");
+            if (scenery.Background != null || dial.Background != null)
+                throw new Exception("Leaving Focus should release the animated artwork.");
+        });
+        Console.WriteLine("PASS Focus details follow the theme, motion preferences and exit");
     }
 
     private static void CheckFocusTransitions()

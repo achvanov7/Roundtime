@@ -138,6 +138,65 @@
         <SolidColorBrush x:Key="WarningBrush" Color="#FFCE76"/>
         <SolidColorBrush x:Key="UrgentBrush" Color="#FF8E98"/>
       </ResourceDictionary>
+      <Geometry x:Key="Flake">M0,-21 V21 M-18,-10.5 L18,10.5 M-18,10.5 L18,-10.5
+        M-7,-18 L0,-11 7,-18 M-7,18 L0,11 7,18
+        M-19,-3 L-9.5,-5.5 -12,-15 M19,3 L9.5,5.5 12,15
+        M-19,3 L-9.5,5.5 -12,15 M19,-3 L9.5,-5.5 12,-15</Geometry>
+      <DataTemplate x:Key="BaubleArt">
+        <Canvas Width="400" Height="468">
+          <Canvas.Resources>
+            <LinearGradientBrush x:Key="Brass" StartPoint="0,0" EndPoint="1,0">
+              <GradientStop Color="#99601F" Offset="0"/>
+              <GradientStop Color="#FFDB78" Offset=".18"/>
+              <GradientStop Color="#FFF2BC" Offset=".32"/>
+              <GradientStop Color="#DE9D33" Offset=".62"/>
+              <GradientStop Color="#FFDC84" Offset=".85"/>
+              <GradientStop Color="#A86A21" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="Ribbon" StartPoint="0,0" EndPoint="0,1">
+              <GradientStop Color="#3CA181" Offset="0"/>
+              <GradientStop Color="#086450" Offset=".55"/>
+              <GradientStop Color="#023E34" Offset="1"/>
+            </LinearGradientBrush>
+            <Geometry x:Key="Spark">M0,-11 Q1,-1 8,0 Q1,1 0,11 Q-1,1 -8,0 Q-1,-1 0,-11Z</Geometry>
+          </Canvas.Resources>
+          <!-- Gold loop, folded evergreen ribbon and fluted cap. -->
+          <Ellipse Canvas.Left="190" Canvas.Top="3" Width="20" Height="30" Stroke="{StaticResource Brass}" StrokeThickness="4"/>
+          <Path Fill="{StaticResource Ribbon}" Data="M200,31 Q156,41 124,77 L145,73 150,88 Q162,58 200,39 Q238,58 250,88 L255,73 276,77 Q244,41 200,31Z"/>
+          <Path Fill="{StaticResource Ribbon}" Data="M200,32 C161,-6 143,4 138,27 C132,56 163,52 200,37 C237,52 268,56 262,27 C257,4 239,-6 200,32Z"/>
+          <Path Fill="#043E37" Data="M190,35 C137,6 134,55 190,35 M210,35 C263,6 266,55 210,35"/>
+          <Rectangle Canvas.Left="190" Canvas.Top="24" Width="20" Height="21" RadiusX="6" RadiusY="6" Fill="{StaticResource Ribbon}"/>
+          <Path Fill="{StaticResource Brass}" Stroke="#AC7428" Data="M172,50 Q172,44 178,44 H222 Q228,44 228,50 L232,74 H168Z"/>
+          <Path Stroke="#9B601C" StrokeThickness="2" Opacity=".55" Data="M172,52 H228 M179,56 L177,70 M189,56 L188,70 M200,56 V70 M211,56 L212,70 M221,56 L223,70"/>
+          <Canvas Canvas.Top="68">
+            <!-- The ivory band stays clear of the live countdown and its warning colors. -->
+            <Canvas Clip="M200,18 A182,182 0 1 1 200,382 A182,182 0 1 1 200,18Z">
+              <Ellipse Width="364" Height="364" Canvas.Left="18" Canvas.Top="18">
+                <Ellipse.Fill>
+                  <RadialGradientBrush GradientOrigin=".31,.17" Center=".42,.39" RadiusX=".63" RadiusY=".64">
+                    <GradientStop Offset="0" Color="#FA6B67"/>
+                    <GradientStop Offset=".36" Color="#D82B44"/>
+                    <GradientStop Offset=".8" Color="#A20F30"/>
+                    <GradientStop Offset="1" Color="#610B29"/>
+                  </RadialGradientBrush>
+                </Ellipse.Fill>
+              </Ellipse>
+              <Path Fill="{StaticResource Brass}" Data="M0,96 Q200,144 400,96 V304 Q200,256 0,304Z"/>
+              <Path Fill="{DynamicResource TimerFaceBrush}" Data="M0,102 Q200,150 400,102 V298 Q200,250 0,298Z"/>
+              <Path Stroke="#FFE9B3" StrokeThickness="2" Data="M0,88 Q200,136 400,88 M0,312 Q200,264 400,312"/>
+              <Path Stroke="#FFE9B3" StrokeThickness="4" StrokeDashArray="0,3" StrokeDashCap="Round" Data="M0,78 Q200,126 400,78 M0,322 Q200,274 400,322"/>
+              <Path Canvas.Left="200" Canvas.Top="66" Data="{StaticResource Flake}" Stroke="#FFF3D1" StrokeThickness="3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              <Path Canvas.Left="200" Canvas.Top="334" Data="{StaticResource Flake}" Stroke="#FFF3D1" StrokeThickness="3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              <Path Canvas.Left="145" Canvas.Top="70" Data="{StaticResource Spark}" Fill="#FFDA83"/>
+              <Path Canvas.Left="255" Canvas.Top="70" Data="{StaticResource Spark}" Fill="#FFDA83"/>
+              <Path Canvas.Left="145" Canvas.Top="330" Data="{StaticResource Spark}" Fill="#FFDA83"/>
+              <Path Canvas.Left="255" Canvas.Top="330" Data="{StaticResource Spark}" Fill="#FFDA83"/>
+              <Path Fill="#65FFFFFF" Data="M50,111 Q75,57 142,37 Q95,62 80,95 Q73,110 50,111Z"/>
+            </Canvas>
+            <Ellipse Canvas.Left="18" Canvas.Top="18" Width="364" Height="364" Stroke="{StaticResource Brass}" StrokeThickness="3"/>
+          </Canvas>
+        </Canvas>
+      </DataTemplate>
       <Style x:Key="TimerReadout" TargetType="Viewbox">
         <Setter Property="Margin" Value="12,0"/>
         <Setter Property="TextElement.Foreground" Value="{DynamicResource TimerTextBrush}"/>
@@ -506,6 +565,26 @@
                   <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <Border Grid.RowSpan="3" CornerRadius="16" Background="{DynamicResource TimerFaceBrush}"/>
+                <Border x:Name="FocusScenery" Grid.RowSpan="3" CornerRadius="16" IsHitTestVisible="False">
+                  <Border.Style>
+                    <Style TargetType="Border">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Visibility, ElementName=RingHost}" Value="Collapsed">
+                          <Setter Property="OpacityMask">
+                            <Setter.Value>
+                              <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="Black" Offset="0"/>
+                                <GradientStop Color="Transparent" Offset=".22"/>
+                                <GradientStop Color="Transparent" Offset=".78"/>
+                                <GradientStop Color="Black" Offset="1"/>
+                              </LinearGradientBrush>
+                            </Setter.Value>
+                          </Setter>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Border.Style>
+                </Border>
                 <StackPanel x:Name="SpeakerHeader" Margin="16,16,16,0" TextElement.Foreground="{DynamicResource TimerTextBrush}">
                   <TextBlock x:Name="CurrentName" Text="Ready for your team" TextAlignment="Center" FontSize="32" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                   <TextBlock x:Name="PhaseLabel" AutomationProperties.LiveSetting="Polite" Text="Ready" TextAlignment="Center" FontSize="16" FontWeight="Medium"/>
@@ -518,64 +597,14 @@
                 </Border>
                 <Viewbox x:Name="RingHost" Grid.Row="1" Margin="0,8" Visibility="Collapsed" IsHitTestVisible="False">
                   <Grid>
+                    <!-- Keep the readout clear when the scenery meets the ring on narrower displays. -->
+                    <Ellipse Width="384" Height="384" VerticalAlignment="Bottom" Margin="0,0,0,8"
+                             Fill="{DynamicResource TimerFaceBrush}"/>
                     <Canvas x:Name="HolidayBauble" Width="400" Height="468" Visibility="Collapsed">
-                      <Canvas.Resources>
-                        <LinearGradientBrush x:Key="Brass" StartPoint="0,0" EndPoint="1,0">
-                          <GradientStop Color="#99601F" Offset="0"/>
-                          <GradientStop Color="#FFDB78" Offset=".18"/>
-                          <GradientStop Color="#FFF2BC" Offset=".32"/>
-                          <GradientStop Color="#DE9D33" Offset=".62"/>
-                          <GradientStop Color="#FFDC84" Offset=".85"/>
-                          <GradientStop Color="#A86A21" Offset="1"/>
-                        </LinearGradientBrush>
-                        <LinearGradientBrush x:Key="Ribbon" StartPoint="0,0" EndPoint="0,1">
-                          <GradientStop Color="#3CA181" Offset="0"/>
-                          <GradientStop Color="#086450" Offset=".55"/>
-                          <GradientStop Color="#023E34" Offset="1"/>
-                        </LinearGradientBrush>
-                        <Geometry x:Key="Flake">M0,-21 V21 M-18,-10.5 L18,10.5 M-18,10.5 L18,-10.5
-                          M-7,-18 L0,-11 7,-18 M-7,18 L0,11 7,18
-                          M-19,-3 L-9.5,-5.5 -12,-15 M19,3 L9.5,5.5 12,15
-                          M-19,3 L-9.5,5.5 -12,15 M19,-3 L9.5,-5.5 12,-15</Geometry>
-                        <Geometry x:Key="Spark">M0,-11 Q1,-1 8,0 Q1,1 0,11 Q-1,1 -8,0 Q-1,-1 0,-11Z</Geometry>
-                      </Canvas.Resources>
-                      <!-- Gold loop, folded evergreen ribbon and fluted cap. -->
-                      <Ellipse Canvas.Left="190" Canvas.Top="3" Width="20" Height="30" Stroke="{StaticResource Brass}" StrokeThickness="4"/>
-                      <Path Fill="{StaticResource Ribbon}" Data="M200,31 Q156,41 124,77 L145,73 150,88 Q162,58 200,39 Q238,58 250,88 L255,73 276,77 Q244,41 200,31Z"/>
-                      <Path Fill="{StaticResource Ribbon}" Data="M200,32 C161,-6 143,4 138,27 C132,56 163,52 200,37 C237,52 268,56 262,27 C257,4 239,-6 200,32Z"/>
-                      <Path Fill="#043E37" Data="M190,35 C137,6 134,55 190,35 M210,35 C263,6 266,55 210,35"/>
-                      <Rectangle Canvas.Left="190" Canvas.Top="24" Width="20" Height="21" RadiusX="6" RadiusY="6" Fill="{StaticResource Ribbon}"/>
-                      <Path Fill="{StaticResource Brass}" Stroke="#AC7428" Data="M172,50 Q172,44 178,44 H222 Q228,44 228,50 L232,74 H168Z"/>
-                      <Path Stroke="#9B601C" StrokeThickness="2" Opacity=".55" Data="M172,52 H228 M179,56 L177,70 M189,56 L188,70 M200,56 V70 M211,56 L212,70 M221,56 L223,70"/>
-                      <Canvas Canvas.Top="68">
-                        <!-- The ivory band stays clear of the live countdown and its warning colors. -->
-                        <Canvas Clip="M200,18 A182,182 0 1 1 200,382 A182,182 0 1 1 200,18Z">
-                          <Ellipse Width="364" Height="364" Canvas.Left="18" Canvas.Top="18">
-                            <Ellipse.Fill>
-                              <RadialGradientBrush GradientOrigin=".31,.17" Center=".42,.39" RadiusX=".63" RadiusY=".64">
-                                <GradientStop Offset="0" Color="#FA6B67"/>
-                                <GradientStop Offset=".36" Color="#D82B44"/>
-                                <GradientStop Offset=".8" Color="#A20F30"/>
-                                <GradientStop Offset="1" Color="#610B29"/>
-                              </RadialGradientBrush>
-                            </Ellipse.Fill>
-                          </Ellipse>
-                          <Path Fill="{StaticResource Brass}" Data="M0,96 Q200,144 400,96 V304 Q200,256 0,304Z"/>
-                          <Path Fill="{DynamicResource TimerFaceBrush}" Data="M0,102 Q200,150 400,102 V298 Q200,250 0,298Z"/>
-                          <Path Stroke="#FFE9B3" StrokeThickness="2" Data="M0,88 Q200,136 400,88 M0,312 Q200,264 400,312"/>
-                          <Path Stroke="#FFE9B3" StrokeThickness="4" StrokeDashArray="0,3" StrokeDashCap="Round" Data="M0,78 Q200,126 400,78 M0,322 Q200,274 400,322"/>
-                          <Path Canvas.Left="200" Canvas.Top="66" Data="{StaticResource Flake}" Stroke="#FFF3D1" StrokeThickness="3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                          <Path Canvas.Left="200" Canvas.Top="334" Data="{StaticResource Flake}" Stroke="#FFF3D1" StrokeThickness="3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                          <Path Canvas.Left="145" Canvas.Top="70" Data="{StaticResource Spark}" Fill="#FFDA83"/>
-                          <Path Canvas.Left="255" Canvas.Top="70" Data="{StaticResource Spark}" Fill="#FFDA83"/>
-                          <Path Canvas.Left="145" Canvas.Top="330" Data="{StaticResource Spark}" Fill="#FFDA83"/>
-                          <Path Canvas.Left="255" Canvas.Top="330" Data="{StaticResource Spark}" Fill="#FFDA83"/>
-                          <Path Fill="#65FFFFFF" Data="M50,111 Q75,57 142,37 Q95,62 80,95 Q73,110 50,111Z"/>
-                        </Canvas>
-                        <Ellipse Canvas.Left="18" Canvas.Top="18" Width="364" Height="364" Stroke="{StaticResource Brass}" StrokeThickness="3"/>
-                      </Canvas>
+                      <ContentPresenter ContentTemplate="{StaticResource BaubleArt}"/>
                     </Canvas>
                     <Grid Width="400" Height="400" VerticalAlignment="Bottom">
+                      <Border x:Name="ClassicDial"/>
                       <Ellipse Stroke="{DynamicResource TimerTrackBrush}" StrokeThickness="12" Margin="2"/>
                       <Path x:Name="RingArc" Stroke="{Binding Foreground, ElementName=PersonalProgress}" StrokeThickness="12"
                             StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>

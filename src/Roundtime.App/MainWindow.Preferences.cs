@@ -85,6 +85,7 @@ namespace Roundtime.App
         private void OnDisplaySettingsChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (e.PropertyName == "HighContrast") ApplyTheme();
+            if (e.PropertyName == "ClientAreaAnimation" && focusMode) UpdateFocusScenery();
         }
 
         private static ResourceDictionary ContrastPalette()
@@ -111,6 +112,11 @@ namespace Roundtime.App
             if (themePalette != null) resources.MergedDictionaries.Add(themePalette);
             Control<Canvas>("HolidayOrnaments").Visibility = !SystemParameters.HighContrast && configuration.Theme == ColorTheme.Holiday
                 ? Visibility.Visible : Visibility.Collapsed;
+            if (focusMode)
+            {
+                UpdateFocusScenery();
+                UpdateRing();
+            }
         }
 
         private void SetSoundEnabled(bool enabled)
