@@ -536,9 +536,19 @@ internal static class LayoutTests
                 var theme = (ListBox)window.FindName("ThemePicker");
                 var volume = (Slider)window.FindName("VolumeSlider");
                 var enabled = (CheckBox)window.FindName("SoundCheck");
-                if (sound.Items.Count != 4 || theme.Items.Count != 6 || volume.Minimum != 0 || volume.Maximum != 100 ||
-                    sound.SelectedIndex != 0 || theme.SelectedIndex != 0 || volume.Value != 100 || enabled.IsChecked != true)
-                    throw new Exception("Existing rosters should open with the original sound and theme at full volume.");
+                if (sound.Items.Count != Enum.GetValues(typeof(OvertimeSound)).Length || theme.Items.Count != 6 ||
+                    volume.Minimum != 0 || volume.Maximum != 100 || (OvertimeSound)sound.SelectedValue != OvertimeSound.MatchTheme ||
+                    theme.SelectedIndex != 0 || volume.Value != 100 || enabled.IsChecked != true)
+                    throw new Exception("When no sound has been chosen, follow the theme at full volume.");
+                var names = new[] { "Clock chime", "Birdsong", "Petal harp", "Jingle Bells", "Sunbeam", "Starlight" };
+                for (int i = 0; i < names.Length; i++)
+                {
+                    theme.SelectedIndex = i;
+                    if ((OvertimeSound)sound.SelectedValue != OvertimeSound.MatchTheme || !sound.Text.EndsWith(names[i]))
+                        throw new Exception("The sound picker should display the matching alert for " + theme.SelectedValue);
+                }
+                theme.SelectedValue = ColorTheme.Classic;
+                sound.SelectedValue = OvertimeSound.Classic;
 
                 var classic = ((SolidColorBrush)window.Background).Color;
                 theme.SelectedIndex = 1;
@@ -550,9 +560,10 @@ internal static class LayoutTests
                 if (!SystemParameters.HighContrast && new[] { classic, forest, plum, holiday }.Distinct().Count() != 4)
                     throw new Exception("Each theme should update the visible window palette immediately.");
                 var ornaments = (Canvas)window.FindName("HolidayOrnaments");
-                if ((ornaments.Visibility == Visibility.Visible) == SystemParameters.HighContrast || sound.SelectedIndex != 0)
+                if ((ornaments.Visibility == Visibility.Visible) == SystemParameters.HighContrast ||
+                    (OvertimeSound)sound.SelectedValue != OvertimeSound.Classic)
                     throw new Exception("The holiday theme should show ornaments and preserve the selected sound.");
-                sound.SelectedItem = "Jingle Bells";
+                sound.SelectedValue = OvertimeSound.JingleBells;
                 theme.SelectedIndex = 0;
                 if (((SolidColorBrush)window.Background).Color != classic || ornaments.Visibility != Visibility.Collapsed)
                     throw new Exception("Re-selecting Classic should restore the original palette.");
@@ -572,7 +583,7 @@ internal static class LayoutTests
             var reopened = new MainWindow(settings).Window;
             try
             {
-                if (((ComboBox)reopened.FindName("OvertimeSoundPicker")).SelectedIndex != (int)OvertimeSound.JingleBells ||
+                if ((OvertimeSound)((ComboBox)reopened.FindName("OvertimeSoundPicker")).SelectedValue != OvertimeSound.JingleBells ||
                     (ColorTheme)((ListBox)reopened.FindName("ThemePicker")).SelectedValue != ColorTheme.Holiday ||
                     ((SolidColorBrush)reopened.Background).Color != holiday ||
                     ((Slider)reopened.FindName("VolumeSlider")).Value != 35 ||
@@ -598,13 +609,23 @@ internal static class LayoutTests
         if (alarm.Length <= glass.Length || alarm.Length <= classic.Length)
             throw new Exception("The morning alarm should play a longer pulse sequence than the chimes.");
 
-        foreach (var sound in new[] { OvertimeSound.MorningAlarm, OvertimeSound.JingleBells })
+        var matches = Enum.GetValues(typeof(ColorTheme)).Cast<ColorTheme>().Select(SoundService.ThemeSound).ToArray();
+        if (matches.Distinct().Count() != matches.Length || matches.Contains(OvertimeSound.MatchTheme))
+            throw new Exception("Each theme should map to its own playable overtime alert.");
+        var clips = new System.Collections.Generic.List<short[]>();
+        foreach (OvertimeSound sound in Enum.GetValues(typeof(OvertimeSound)))
         {
+            if (sound == OvertimeSound.MatchTheme) continue;
             foreach (var kind in new[] { AlertKind.PersonalExpired, AlertKind.SharedExpired })
             {
                 var full = AlertSamples(kind, sound, 100);
                 var quiet = AlertSamples(kind, sound, 25);
                 var silent = AlertSamples(kind, sound, 0);
+                if (kind == AlertKind.PersonalExpired)
+                {
+                    if (clips.Any(clip => clip.SequenceEqual(full))) throw new Exception("Duplicate audio for " + sound);
+                    clips.Add(full);
+                }
                 if (full.All(sample => sample == 0) || quiet.Length != full.Length || silent.Length != full.Length ||
                     full.Zip(quiet, (loud, reduced) => Math.Abs(loud / 4.0 - reduced)).Any(error => error >= 1) ||
                     silent.Any(sample => sample != 0))

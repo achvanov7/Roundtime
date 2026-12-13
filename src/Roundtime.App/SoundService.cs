@@ -11,6 +11,19 @@ namespace Roundtime.App
         private readonly SoundPlayer player = new SoundPlayer();
         private MemoryStream stream;
 
+        internal static OvertimeSound ThemeSound(ColorTheme theme)
+        {
+            switch (theme)
+            {
+                case ColorTheme.Forest: return OvertimeSound.Birdsong;
+                case ColorTheme.Plum: return OvertimeSound.PetalHarp;
+                case ColorTheme.Holiday: return OvertimeSound.JingleBells;
+                case ColorTheme.Light: return OvertimeSound.Sunbeam;
+                case ColorTheme.Midnight: return OvertimeSound.Starlight;
+                default: return OvertimeSound.ClockChime;
+            }
+        }
+
         public bool Play(AlertKind kind, OvertimeSound sound, int volume)
         {
             Stop();
@@ -51,9 +64,68 @@ namespace Roundtime.App
                         0.14, gain, buzzy: true);
                 case OvertimeSound.JingleBells:
                     return CreateJingleBells(gain);
+                case OvertimeSound.ClockChime:
+                    return CreateChime(new[] { 783.99, 587.33 }, spacing: .32, sustain: .95,
+                        attack: .006, decay: 4, overtone: 2.71, brightness: .35, gain: gain);
+                case OvertimeSound.Birdsong:
+                    return CreateBirdsong(gain);
+                case OvertimeSound.PetalHarp:
+                    return CreateChime(new[] { 987.77, 739.99, 587.33, 493.88 }, spacing: .115, sustain: .65,
+                        attack: .004, decay: 7, overtone: 2, brightness: .4, gain: gain);
+                case OvertimeSound.Sunbeam:
+                    return CreateChime(new[] { 440.0, 554.37, 659.25 }, spacing: .095, sustain: .74,
+                        attack: .049, decay: 5, overtone: 2, brightness: .14, gain: gain);
+                case OvertimeSound.Starlight:
+                    return CreateChime(new[] { 659.25, 987.77, 1318.51 }, spacing: .19, sustain: 1.15,
+                        attack: .012, decay: 3.8, overtone: 3.02, brightness: .22, gain: gain * .8);
                 default:
                     return CreateTone(new[] { 660.0, 880.0 }, 0.16, gain);
             }
+        }
+
+        // Let the notes overlap. A short-lived overtone gives each strike its own timbre.
+        private static MemoryStream CreateChime(double[] notes, double spacing, double sustain, double attack,
+            double decay, double overtone, double brightness, double gain)
+        {
+            int step = (int)(SampleRate * spacing);
+            int length = (int)(SampleRate * sustain);
+            var samples = new double[(notes.Length - 1) * step + length];
+            for (int n = 0; n < notes.Length; n++)
+            {
+                for (int i = 0; i < length; i++)
+                {
+                    double t = (double)i / SampleRate;
+                    double phase = 2 * Math.PI * notes[n] * t;
+                    double envelope = Math.Min(1, t / attack) * Math.Exp(-decay * t)
+                        * Math.Min(1, (length - i) / (.04 * SampleRate));
+                    samples[n * step + i] += envelope * (Math.Sin(phase)
+                        + brightness * envelope * Math.Sin(overtone * phase));
+                }
+            }
+            return CreateWave(samples, gain);
+        }
+
+        private static MemoryStream CreateBirdsong(double gain)
+        {
+            var samples = new double[(int)(SampleRate * .84)];
+            // Two upward whistles and a longer descending reply.
+            var starts = new[] { 0, .19, .45 };
+            var pitches = new[] { 1190, 1370, 1830 };
+            var sweeps = new[] { 530, 640, -720 };
+            for (int n = 0; n < starts.Length; n++)
+            {
+                int start = (int)(SampleRate * starts[n]);
+                int length = (int)(SampleRate * (n == 2 ? .33 : .155));
+                double phase = 0;
+                for (int i = 0; i < length; i++)
+                {
+                    double u = (double)i / length;
+                    double pitch = pitches[n] + sweeps[n] * u + 36 * Math.Sin(6 * Math.PI * u);
+                    phase += 2 * Math.PI * pitch / SampleRate;
+                    samples[start + i] = Math.Sin(Math.PI * u) * (Math.Sin(phase) + .09 * Math.Sin(2 * phase));
+                }
+            }
+            return CreateWave(samples, gain * .74);
         }
 
         private static MemoryStream CreateJingleBells(double gain)

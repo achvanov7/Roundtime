@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -17,13 +18,19 @@ namespace Roundtime.App
             var theme = Control<ListBox>("ThemePicker");
             var volume = Control<Slider>("VolumeSlider");
             var enabled = Control<CheckBox>("SoundCheck");
-            sound.ItemsSource = new[] { "Classic", "Glass chime", "Morning alarm", "Jingle Bells" };
+            // Keep the display order independent of the IDs stored in existing settings.
+            sound.SelectedValuePath = "Tag";
+            var match = new ComboBoxItem { Tag = OvertimeSound.MatchTheme };
+            sound.Items.Add(match);
+            foreach (var choice in SoundNames)
+                sound.Items.Add(new ComboBoxItem { Tag = choice.Key, Content = choice.Value });
+            match.Content = ThemeSoundLabel();
             theme.ItemsSource = new[] {
                 ThemePreview(ColorTheme.Classic, "Classic"), ThemePreview(ColorTheme.Forest, "Forest"),
                 ThemePreview(ColorTheme.Plum, "Plum"), ThemePreview(ColorTheme.Holiday, "Christmas & New Year"),
                 ThemePreview(ColorTheme.Light, "Light"), ThemePreview(ColorTheme.Midnight, "Midnight")
             };
-            sound.SelectedIndex = (int)configuration.OvertimeSound;
+            sound.SelectedValue = configuration.OvertimeSound;
             theme.SelectedValue = configuration.Theme;
             volume.Value = configuration.AlertVolume;
             enabled.IsChecked = configuration.Settings.SoundEnabled;
@@ -33,12 +40,13 @@ namespace Roundtime.App
 
             sound.SelectionChanged += delegate {
                 if (sound.SelectedIndex < 0) return;
-                configuration.OvertimeSound = (OvertimeSound)sound.SelectedIndex;
+                configuration.OvertimeSound = (OvertimeSound)((ComboBoxItem)sound.SelectedItem).Tag;
                 SchedulePreferenceSave();
             };
             theme.SelectionChanged += delegate {
                 if (theme.SelectedIndex < 0) return;
                 configuration.Theme = ((ThemeOption)theme.SelectedItem).Theme;
+                match.Content = ThemeSoundLabel();
                 ApplyTheme();
                 SchedulePreferenceSave();
             };
@@ -52,6 +60,20 @@ namespace Roundtime.App
                 SchedulePreferenceSave();
             };
             preferencesSave.Tick += delegate { Save(false); };
+        }
+
+        private static readonly Dictionary<OvertimeSound, string> SoundNames =
+            new Dictionary<OvertimeSound, string> {
+                { OvertimeSound.ClockChime, "Clock chime" }, { OvertimeSound.Birdsong, "Birdsong" },
+                { OvertimeSound.PetalHarp, "Petal harp" }, { OvertimeSound.JingleBells, "Jingle Bells" },
+                { OvertimeSound.Sunbeam, "Sunbeam" }, { OvertimeSound.Starlight, "Starlight" },
+                { OvertimeSound.Classic, "Classic" }, { OvertimeSound.GlassChime, "Glass chime" },
+                { OvertimeSound.MorningAlarm, "Morning alarm" }
+            };
+
+        private string ThemeSoundLabel()
+        {
+            return "Match theme  ·  " + SoundNames[SoundService.ThemeSound(configuration.Theme)];
         }
 
         private sealed class ThemeOption
@@ -128,7 +150,9 @@ namespace Roundtime.App
 
         private void PlayAlert(AlertKind kind)
         {
-            if (!sounds.Play(kind, configuration.OvertimeSound, configuration.AlertVolume))
+            var sound = configuration.OvertimeSound == OvertimeSound.MatchTheme
+                ? SoundService.ThemeSound(configuration.Theme) : configuration.OvertimeSound;
+            if (!sounds.Play(kind, sound, configuration.AlertVolume))
                 ShowNotice("The alert sound could not be played. Check your Windows audio output.");
         }
     }
