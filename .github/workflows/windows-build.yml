@@ -11,12 +11,15 @@ permissions:
 jobs:
   build:
     runs-on: windows-2025
+    outputs:
+      release_tag: ${{ steps.version.outputs.release_tag }}
 
     steps:
       - name: Check out source
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Build and test
         run: .\build.ps1 -Test
@@ -24,9 +27,56 @@ jobs:
       - name: Package Windows ZIP
         run: .\package.ps1
 
+      - name: Check release version and notes
+        id: version
+        shell: pwsh
+        run: |
+          $exe = Get-Item artifacts/Roundtime/Roundtime.exe
+          $version = [Reflection.AssemblyName]::GetAssemblyName($exe.FullName).Version
+          $manifest = [xml](Get-Content src/Roundtime.App/app.manifest -Raw)
+          if ($version.Build -ne 0 -or $version.Revision -ne 0 -or
+              $version.ToString() -ne $exe.VersionInfo.FileVersion -or
+              $version.ToString() -ne $manifest.assembly.assemblyIdentity.version) {
+            throw 'Assembly, file and manifest versions must match X.Y.0.0'
+          }
+          $tag = 'v' + $version.ToString(2)
+          if (-not (Get-Content "releases/$tag.md" -Raw).Trim()) {
+            throw "Missing release notes for $tag"
+          }
+          $tags = git tag --list 'v*' --sort=-version:refname
+          if ($LASTEXITCODE) { throw 'Could not list release tags' }
+          $latest = $tags | Where-Object { $_ -match '^v\d+\.\d+$' } | Select-Object -First 1
+          if (-not $latest -or [version]$version.ToString(2) -gt [version]$latest.Substring(1)) {
+            "release_tag=$tag" >> $env:GITHUB_OUTPUT
+          }
+
       - name: Upload Windows ZIP
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: artifacts/Roundtime-Windows.zip
           archive: false
           if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.release_tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the tested Windows ZIP
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Roundtime-Windows.zip
+          skip-decompress: true
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.release_tag }}
+        run: |
+          gh api "repos/$GH_REPO/contents/releases/$TAG.md?ref=$GITHUB_SHA" \
+            -H 'Accept: application/vnd.github.raw+json' > notes.md
+          gh release create "$TAG" Roundtime-Windows.zip --target "$GITHUB_SHA" \
+            --title "Roundtime $TAG" --notes-file notes.md --latest
