@@ -64,9 +64,7 @@ namespace Roundtime.App
             }
             using (Stream mark = Assembly.GetExecutingAssembly().GetManifestResourceStream("Roundtime.Mark.xaml"))
             {
-                var drawing = (DrawingImage)XamlReader.Load(mark);
-                drawing.Freeze();
-                Control<Image>("BrandMark").Source = drawing;
+                Control<Image>("BrandMark").Source = (DrawingImage)XamlReader.Load(mark);
             }
             // Respect Windows' logical work area, including display scaling and
             // the taskbar. Smaller viewports can scroll the complete workspace.

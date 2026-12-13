@@ -92,6 +92,7 @@ internal static class LayoutTests
             CheckThemeHover();
             CheckTimerCues();
             CheckThemeContrast();
+            CheckBrandMark();
             CheckPreferences();
             Console.WriteLine("PASS Themes apply immediately and alert preferences survive relaunch");
             CheckAlertAudio();
@@ -567,6 +568,30 @@ internal static class LayoutTests
             }
         });
         Console.WriteLine("PASS Theme contrast for timers, warnings and controls");
+    }
+
+    private static void CheckBrandMark()
+    {
+        WithMeeting("{\"Theme\":5}", app => {
+            var window = app.Window;
+            var picker = (ListBox)window.FindName("ThemePicker");
+            var image = (DrawingImage)((Image)window.FindName("BrandMark")).Source;
+            var parts = ((DrawingGroup)image.Drawing).Children.Cast<GeometryDrawing>().ToArray();
+            Action check = () => {
+                if (parts[1].Brush != window.FindResource("CanvasBrush") ||
+                    parts[2].Pen.Brush != window.FindResource("AccentBrush") ||
+                    parts[3].Pen.Brush != window.FindResource("AccentBrush") ||
+                    parts[4].Pen.Brush != window.FindResource("TextBrush"))
+                    throw new Exception("Header logo does not match " + picker.SelectedValue);
+            };
+            check();
+            foreach (ColorTheme theme in Enum.GetValues(typeof(ColorTheme)))
+            {
+                picker.SelectedValue = theme;
+                check();
+            }
+        });
+        Console.WriteLine("PASS Header logo follows the saved theme and live palette changes");
     }
 
     private static void CheckPreferences()
