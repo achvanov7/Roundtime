@@ -26,6 +26,8 @@ internal static class LayoutTests
         {
             CheckMeetingFits();
             CheckQueueLabels();
+            CheckRankingFilter();
+            CheckNamesakeLabels();
             Window window;
             using (var input = File.OpenRead(args[0])) window = (Window)XamlReader.Load(input);
             if (window.MinWidth > 640 || window.MinHeight > 480)
@@ -71,7 +73,7 @@ internal static class LayoutTests
                     throw new Exception(name + " clips the longest supported duration.");
             }
             Console.WriteLine("PASS Duration fields show the longest supported values without horizontal scrolling");
-            var table = (DataGrid)window.FindName("OvertimeTable");
+            var table = (ItemsControl)window.FindName("OvertimeTable");
             table.ItemsSource = new[] { new { Name = "Avery", TeamName = "Engineering", OvertimeRate = 0.25m, OvertimeTurns = 1, CompletedTurns = 4 } };
             table.Visibility = Visibility.Visible;
             ((TextBlock)window.FindName("EmptyOvertimeHistory")).Visibility = Visibility.Collapsed;
@@ -196,6 +198,87 @@ internal static class LayoutTests
             CheckQueueScroll(window, root, (ScrollViewer)((TabItem)window.FindName("MeetingTab")).Content, 640, 440);
         });
         Console.WriteLine("PASS Meeting fits without panning and previews the next speaker");
+    }
+
+    private static void CheckNamesakeLabels()
+    {
+        var config = new SavedConfiguration();
+        var team = config.Teams.Single();
+        foreach (var id in new[] { team.Id, team.Id, Guid.NewGuid() })
+            config.OvertimeHistory.Add(new OvertimeRecord { SpeakerId = Guid.NewGuid(), TeamId = id,
+                TeamName = team.Name, Name = "Alex", CompletedTurns = 2, OvertimeTurns = 1 });
+        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Guid.NewGuid() + ".json");
+        try
+        {
+            if (new SettingsStore(path).Save(config) != null) throw new Exception("Save namesake fixture");
+            var window = new MainWindow(path).Window;
+            try
+            {
+                ((TabControl)window.FindName("WorkspaceTabs")).SelectedItem = window.FindName("RulesTab");
+                var list = (ListBox)window.FindName("OvertimeTable");
+                Arrange((FrameworkElement)window.Content, 1080, 660);
+                var labels = Enumerable.Range(0, 3).Select(i => {
+                    var item = (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(i);
+                    var name = FindDescendant<TextBlock>(item, label => label.Text.StartsWith("Alex"));
+                    var group = FindDescendant<TextBlock>(item, label => label.Text.StartsWith(team.Name));
+                    return name.Text + " " + group.Text;
+                }).ToList();
+                if (labels.Distinct().Count() != 3) throw new Exception("Current and former namesakes need distinct ranking labels.");
+            }
+            finally { window.Close(); }
+        }
+        finally { File.Delete(path); }
+    }
+
+    private static void CheckRankingFilter()
+    {
+        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Guid.NewGuid() + ".json");
+        var settings = new SavedConfiguration();
+        var first = settings.Teams.Single();
+        first.Members.Add(new RosterMember { Id = Guid.NewGuid(), Name = "Avery" });
+        var second = new TeamRoster { Id = Guid.NewGuid(), Name = "Design" };
+        settings.Teams.Add(second);
+        settings.Teams.Add(new TeamRoster { Id = Guid.NewGuid(), Name = "No turns" });
+        settings.OvertimeHistory.Add(new OvertimeRecord { SpeakerId = first.Members[0].Id, TeamId = first.Id, Name = "Avery", CompletedTurns = 2, OvertimeTurns = 1 });
+        settings.OvertimeHistory.Add(new OvertimeRecord { SpeakerId = Guid.NewGuid(), TeamId = second.Id, Name = "Avery", CompletedTurns = 20, OvertimeTurns = 10 });
+        settings.OvertimeHistory.Add(new OvertimeRecord { SpeakerId = Guid.NewGuid(), TeamId = Guid.NewGuid(), TeamName = "Old team", Name = "Morgan", CompletedTurns = 4, OvertimeTurns = 0 });
+        if (new SettingsStore(path).Save(settings) != null) throw new Exception("Could not save ranking fixture");
+        try
+        {
+            var window = new MainWindow(path).Window;
+            try
+            {
+                string original = File.ReadAllText(path);
+                ClickButton(window, "StartButton");
+                ((TabControl)window.FindName("WorkspaceTabs")).SelectedItem = window.FindName("RulesTab");
+                var filter = (ComboBox)window.FindName("RankingFilter");
+                var table = (ItemsControl)window.FindName("OvertimeTable");
+                if (filter == null || table.Items.Count != 3) throw new Exception("Rankings need an independent team filter.");
+                Action<int, string, string> verify = (index, team, counts) => {
+                    filter.SelectedIndex = index;
+                    Arrange((FrameworkElement)window.Content, 640, 440);
+                    if (table.Items.Count != 1) throw new Exception("Filter merged names or selected the wrong team");
+                    var item = (FrameworkElement)table.ItemContainerGenerator.ContainerFromIndex(0);
+                    if (FindDescendant<TextBlock>(item, label => label.Text == team) == null ||
+                        FindDescendant<TextBlock>(item, label => label.Text.Contains(counts)) == null ||
+                        FindDescendant<ProgressBar>(item, bar => bar.Value == (index == 4 ? 0 : .5)) == null)
+                        throw new Exception("Incorrect rate, team or count for " + team);
+                };
+                verify(1, first.Name, "1 / 2");
+                verify(2, second.Name, "10 / 20");
+                verify(4, "Old team", "0 / 4");
+                filter.SelectedIndex = 3;
+                if (table.Items.Count != 0 || ((TextBlock)window.FindName("EmptyOvertimeHistory")).Visibility != Visibility.Visible)
+                    throw new Exception("No-turn team needs its own empty state.");
+                filter.SelectedIndex = 0;
+                if (table.Items.Count != 3 || File.ReadAllText(path) != original ||
+                    ((TeamRoster)((ComboBox)window.FindName("MeetingTeam")).SelectedItem).Id != first.Id)
+                    throw new Exception("Filter changed the meeting, history or stored data.");
+            }
+            finally { window.Close(); }
+        }
+        finally { File.Delete(path); }
+        Console.WriteLine("PASS Ranking filters preserve live teams and show exact namesake and archived counts");
     }
 
     private static void CheckTimerCues()

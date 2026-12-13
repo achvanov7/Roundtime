@@ -586,52 +586,40 @@
             </Border>
             <Border Background="{DynamicResource PanelBrush}" CornerRadius="12" Margin="0,12,0,0" Padding="16">
               <StackPanel>
-                <TextBlock Text="Overtime rankings" FontSize="18" FontWeight="Medium"/>
-                <TextBlock Text="All-time percentage of completed turns where the personal timer expired." Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,12"/>
+                <DockPanel Margin="0,0,0,8">
+                  <ComboBox x:Name="RankingFilter" Width="208" DockPanel.Dock="Right" AutomationProperties.Name="Filter rankings by team"
+                            ItemTemplate="{StaticResource SavedRosterName}" TextSearch.TextPath="Name"/>
+                  <TextBlock Text="Overtime rankings" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock Text="How often the personal timer expired, shown as a percentage and as overtime turns / completed turns. Early discussion doesn’t count as overtime."
+                           Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,16"/>
                 <TextBlock x:Name="EmptyOvertimeHistory" Text="Rankings appear after the first completed turn." Foreground="{DynamicResource Muted}" FontSize="13"/>
-                <DataGrid x:Name="OvertimeTable" AutomationProperties.Name="Overtime rankings" MaxHeight="288"
-                          AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="False"
-                          HeadersVisibility="Column" SelectionMode="Single" Visibility="Collapsed" FontSize="13" RowHeight="32"
-                          Background="{DynamicResource PanelBrush}" RowBackground="{DynamicResource SurfaceBrush}" AlternatingRowBackground="{DynamicResource AlternateBrush}" Foreground="#EDF2F7"
-                          BorderBrush="{DynamicResource DividerBrush}" GridLinesVisibility="None" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                  <DataGrid.Resources>
-                    <Style x:Key="TableText" TargetType="TextBlock">
-                      <Setter Property="Margin" Value="10,0"/>
-                      <Setter Property="VerticalAlignment" Value="Center"/>
-                      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-                    </Style>
-                    <Style x:Key="SpeakerText" TargetType="TextBlock" BasedOn="{StaticResource TableText}">
-                      <Setter Property="ToolTip" Value="{Binding Name}"/>
-                    </Style>
-                  </DataGrid.Resources>
-                  <DataGrid.ColumnHeaderStyle>
-                    <Style TargetType="DataGridColumnHeader">
-                      <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
-                      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
-                      <Setter Property="Padding" Value="10,8"/>
-                      <Setter Property="FontWeight" Value="Medium"/>
-                    </Style>
-                  </DataGrid.ColumnHeaderStyle>
-                  <DataGrid.CellStyle>
-                    <Style TargetType="DataGridCell">
-                      <Setter Property="BorderBrush" Value="Transparent"/>
-                      <Style.Triggers>
-                        <Trigger Property="IsSelected" Value="True">
-                          <Setter Property="Background" Value="{DynamicResource SelectionBrush}"/>
-                          <Setter Property="Foreground" Value="#EDF2F7"/>
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
-                      </Style.Triggers>
-                    </Style>
-                  </DataGrid.CellStyle>
-                  <DataGrid.Columns>
-                    <DataGridTextColumn Header="Speaker" Width="*" Binding="{Binding Name}" ElementStyle="{StaticResource SpeakerText}"/>
-                    <DataGridTextColumn Header="Team" Width="*" Binding="{Binding TeamName}" ElementStyle="{StaticResource SpeakerText}"/>
-                    <DataGridTextColumn Header="Overtime rate" Width="115" Binding="{Binding OvertimeRate, StringFormat=P1}" ElementStyle="{StaticResource TableText}"/>
-                    <DataGridTextColumn Header="Overtime turns" Width="115" Binding="{Binding OvertimeTurns}" ElementStyle="{StaticResource TableText}"/>
-                    <DataGridTextColumn Header="Total turns" Width="96" Binding="{Binding CompletedTurns}" ElementStyle="{StaticResource TableText}"/>
-                  </DataGrid.Columns>
-                </DataGrid>
+                <ListBox x:Name="OvertimeTable" AutomationProperties.Name="Overtime rankings" MaxHeight="288" Visibility="Collapsed"
+                         Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="6,4">
+                        <StackPanel x:Name="RankName" DockPanel.Dock="Left" Width="232" Margin="0,0,12,0">
+                          <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                          <TextBlock Text="{Binding TeamName}" FontSize="13" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding TeamName}"/>
+                        </StackPanel>
+                        <Grid VerticalAlignment="Center">
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="104"/></Grid.ColumnDefinitions>
+                          <ProgressBar Value="{Binding OvertimeRate, Mode=OneWay}" Maximum="1" Height="7" Foreground="{DynamicResource Muted}" Background="{DynamicResource DividerBrush}" AutomationProperties.Name="Overtime rate"/>
+                          <TextBlock Grid.Column="1" Text="{Binding OvertimeRate, StringFormat=P1}" FontSize="14" TextAlignment="Right" Typography.NumeralAlignment="Tabular"/>
+                          <TextBlock Grid.Column="2" Text="{Binding Counts}" FontSize="14" TextAlignment="Right" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource Muted}"/>
+                        </Grid>
+                      </DockPanel>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="Stacked">
+                          <Setter TargetName="RankName" Property="DockPanel.Dock" Value="Top"/>
+                          <Setter TargetName="RankName" Property="Width" Value="Auto"/>
+                          <Setter TargetName="RankName" Property="Margin" Value="0,0,0,6"/>
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
               </StackPanel>
             </Border>
           </StackPanel>

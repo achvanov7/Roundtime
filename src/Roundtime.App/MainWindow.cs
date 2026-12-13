@@ -92,7 +92,7 @@ namespace Roundtime.App
             RefreshTeamLists(MeetingTeam);
             LoadMeetingRoster();
             initializing = false;
-            RenderOvertimeHistory();
+            WireRankings();
             if (notice != null) ShowNotice(notice);
             refresh.Interval = TimeSpan.FromMilliseconds(100);
             refresh.Tick += delegate { RefreshMeeting(); };
@@ -182,23 +182,8 @@ namespace Roundtime.App
             }
             record.CompletedTurns++;
             if (overtime) record.OvertimeTurns++;
-            RenderOvertimeHistory();
+            ShowRankings();
             Save(false);
-        }
-
-        private void RenderOvertimeHistory()
-        {
-            var names = configuration.Teams.ToDictionary(team => team.Id, team => team.Name);
-            var rows = configuration.OvertimeHistory.Select(record => new {
-                record.Name, record.OvertimeRate, record.OvertimeTurns, record.CompletedTurns,
-                TeamName = record.TeamId.HasValue && names.ContainsKey(record.TeamId.Value)
-                    ? names[record.TeamId.Value] : record.TeamName ?? "Previous team"
-            }).OrderByDescending(record => record.OvertimeRate)
-                .ThenBy(record => record.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-            var table = Control<DataGrid>("OvertimeTable");
-            table.ItemsSource = rows;
-            table.Visibility = rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            Control<TextBlock>("EmptyOvertimeHistory").Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void RemoveSelected()
