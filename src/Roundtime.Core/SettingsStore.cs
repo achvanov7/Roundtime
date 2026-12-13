@@ -9,7 +9,7 @@ using System.Web.Script.Serialization;
 namespace Roundtime.Core
 {
     public enum OvertimeSound { Classic = 0, GlassChime = 1, MorningAlarm = 2, JingleBells = 3 }
-    public enum ColorTheme { Classic = 0, Forest = 1, Plum = 2, Holiday = 3 }
+    public enum ColorTheme { Classic = 0, Forest = 1, Plum = 2, Holiday = 3, Light = 4, Midnight = 5 }
 
     public sealed class OvertimeRecord
     {

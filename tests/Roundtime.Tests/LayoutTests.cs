@@ -86,6 +86,7 @@ internal static class LayoutTests
                 "SoundCheck", "OvertimeSoundPicker", "VolumeSlider", "TestSoundButton", "ThemePicker");
             Console.WriteLine("PASS Sound and theme settings are reachable in a small work area");
             CheckTimerCues();
+            CheckThemeContrast();
             CheckPreferences();
             Console.WriteLine("PASS Themes apply immediately and alert preferences survive relaunch");
             CheckAlertAudio();
@@ -310,6 +311,39 @@ internal static class LayoutTests
         Console.WriteLine("PASS Warnings scale with each budget and pause freezes the phase");
     }
 
+    private static double Luminance(Color color)
+    {
+        Func<byte, double> linear = channel => channel <= 10 ? channel / 3294.6 : Math.Pow((channel / 255.0 + 0.055) / 1.055, 2.4);
+        return linear(color.R) * .2126 + linear(color.G) * .7152 + linear(color.B) * .0722;
+    }
+
+    private static void CheckThemeContrast()
+    {
+        WithMeeting("{}", app => {
+            var window = app.Window;
+            var picker = (System.Windows.Controls.Primitives.Selector)window.FindName("ThemePicker");
+            Action<string, string> check = (text, background) => {
+                double fg = Luminance(((SolidColorBrush)window.FindResource(text)).Color);
+                double bg = Luminance(((SolidColorBrush)window.FindResource(background)).Color);
+                if ((Math.Max(fg, bg) + .05) / (Math.Min(fg, bg) + .05) < 4.5)
+                    throw new Exception(picker.SelectedItem + " insufficient contrast for " + text + " on " + background);
+            };
+            for (int i = picker.Items.Count - 1; i >= 0; i--)
+            {
+                picker.SelectedIndex = i;
+                check("Muted", "HoverBrush");
+                check("Muted", "SelectionBrush");
+                check("TextBrush", "SurfaceBrush");
+                check("AccentBrush", "ActiveBrush");
+                check("OnAccentBrush", "AccentBrush");
+                check("TimerTextBrush", "TimerFaceBrush");
+                check("WarningBrush", "TimerFaceBrush");
+                check("UrgentBrush", "TimerFaceBrush");
+            }
+        });
+        Console.WriteLine("PASS Theme contrast for timers, warnings and controls");
+    }
+
     private static void CheckPreferences()
     {
         string settings = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "preferences-" + Guid.NewGuid().ToString("N") + ".json");
@@ -321,10 +355,10 @@ internal static class LayoutTests
             try
             {
                 var sound = (ComboBox)window.FindName("OvertimeSoundPicker");
-                var theme = (ComboBox)window.FindName("ThemePicker");
+                var theme = (ListBox)window.FindName("ThemePicker");
                 var volume = (Slider)window.FindName("VolumeSlider");
                 var enabled = (CheckBox)window.FindName("SoundCheck");
-                if (sound.Items.Count != 4 || theme.Items.Count != 4 || volume.Minimum != 0 || volume.Maximum != 100 ||
+                if (sound.Items.Count != 4 || theme.Items.Count != 6 || volume.Minimum != 0 || volume.Maximum != 100 ||
                     sound.SelectedIndex != 0 || theme.SelectedIndex != 0 || volume.Value != 100 || enabled.IsChecked != true)
                     throw new Exception("Existing rosters should open with the original sound and theme at full volume.");
 
@@ -333,18 +367,25 @@ internal static class LayoutTests
                 var forest = ((SolidColorBrush)window.Background).Color;
                 theme.SelectedIndex = 2;
                 var plum = ((SolidColorBrush)window.Background).Color;
-                theme.SelectedItem = "Christmas & New Year";
+                theme.SelectedValue = ColorTheme.Holiday;
                 holiday = ((SolidColorBrush)window.Background).Color;
-                if (new[] { classic, forest, plum, holiday }.Distinct().Count() != 4)
+                if (!SystemParameters.HighContrast && new[] { classic, forest, plum, holiday }.Distinct().Count() != 4)
                     throw new Exception("Each theme should update the visible window palette immediately.");
                 var ornaments = (Canvas)window.FindName("HolidayOrnaments");
-                if (ornaments.Visibility != Visibility.Visible || sound.SelectedIndex != 0)
+                if ((ornaments.Visibility == Visibility.Visible) == SystemParameters.HighContrast || sound.SelectedIndex != 0)
                     throw new Exception("The holiday theme should show ornaments and preserve the selected sound.");
                 sound.SelectedItem = "Jingle Bells";
                 theme.SelectedIndex = 0;
                 if (((SolidColorBrush)window.Background).Color != classic || ornaments.Visibility != Visibility.Collapsed)
                     throw new Exception("Re-selecting Classic should restore the original palette.");
-                theme.SelectedIndex = (int)ColorTheme.Holiday;
+                var colors = new System.Collections.Generic.HashSet<Color>();
+                foreach (ColorTheme choice in Enum.GetValues(typeof(ColorTheme)))
+                {
+                    theme.SelectedValue = choice;
+                    colors.Add(((SolidColorBrush)window.Background).Color);
+                }
+                if (!SystemParameters.HighContrast && colors.Count != 6) throw new Exception("Each preview must select its own palette.");
+                theme.SelectedValue = ColorTheme.Holiday;
                 enabled.IsChecked = false;
                 volume.Value = 35;
             }
@@ -354,7 +395,7 @@ internal static class LayoutTests
             try
             {
                 if (((ComboBox)reopened.FindName("OvertimeSoundPicker")).SelectedIndex != (int)OvertimeSound.JingleBells ||
-                    ((ComboBox)reopened.FindName("ThemePicker")).SelectedIndex != (int)ColorTheme.Holiday ||
+                    (ColorTheme)((ListBox)reopened.FindName("ThemePicker")).SelectedValue != ColorTheme.Holiday ||
                     ((SolidColorBrush)reopened.Background).Color != holiday ||
                     ((Slider)reopened.FindName("VolumeSlider")).Value != 35 ||
                     ((CheckBox)reopened.FindName("SoundCheck")).IsChecked != false)

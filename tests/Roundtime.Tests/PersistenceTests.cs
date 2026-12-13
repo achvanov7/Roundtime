@@ -34,6 +34,20 @@ internal static class PersistenceTests
                 string notice; var saved = new SettingsStore(Path.Combine(folder, "missing.json")).Load(out notice);
                 Check(notice == null && saved.Teams.Single().Members.Count == 0 && saved.Settings.PersonalSeconds == 90, "Defaults expected");
             });
+            test("Theme IDs survive relaunch independently of sound and unknown IDs fall back to Classic", () => {
+                var store = new SettingsStore(Path.Combine(folder, "themes.json"));
+                foreach (int id in new[] { 0, 1, 2, 3, 4, 5, 999 })
+                {
+                    var config = new SavedConfiguration { Theme = (ColorTheme)id, OvertimeSound = OvertimeSound.JingleBells,
+                        AlertVolume = 37, Settings = new MeetingSettings { SoundEnabled = false } };
+                    Check(store.Save(config) == null, "Save theme");
+                    string notice;
+                    var actual = store.Load(out notice);
+                    Check(notice == null && (int)actual.Theme == (id == 999 ? 0 : id), "Wrong theme for ID " + id);
+                    Check(actual.OvertimeSound == OvertimeSound.JingleBells && actual.AlertVolume == 37 && !actual.Settings.SoundEnabled,
+                        "Theme changed sound settings");
+                }
+            });
             test("Team roundtrip preserves rosters, Unicode names, duplicate names, order and team selection", () => {
                 var store = new SettingsStore(Path.Combine(folder, "nested", "settings.json"));
                 var first = CreateTeam("Engineering", "Саша", "B", "Саша");

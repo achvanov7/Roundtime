@@ -88,6 +88,56 @@
         <SolidColorBrush x:Key="TimerProgressBrush" Color="#B42842"/>
         <SolidColorBrush x:Key="TimerTrackBrush" Color="#EBDCCC"/>
       </ResourceDictionary>
+      <ResourceDictionary x:Key="LightPalette">
+        <SolidColorBrush x:Key="CanvasBrush" Color="#EDF1F7"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#F3F5FC"/>
+        <SolidColorBrush x:Key="AlternateBrush" Color="#EFF2FA"/>
+        <SolidColorBrush x:Key="ActiveBrush" Color="#DFE5FA"/>
+        <SolidColorBrush x:Key="ButtonBrush" Color="#F1F3FE"/>
+        <SolidColorBrush x:Key="HoverBrush" Color="#E7EBF9"/>
+        <SolidColorBrush x:Key="SelectionBrush" Color="#DCE4FB"/>
+        <SolidColorBrush x:Key="DividerBrush" Color="#D1D9E7"/>
+        <SolidColorBrush x:Key="ButtonBorderBrush" Color="#BCC8DD"/>
+        <SolidColorBrush x:Key="InputBorderBrush" Color="#909DB9"/>
+        <SolidColorBrush x:Key="InputSelectionBrush" Color="#B5C3EF"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#3848A6"/>
+        <SolidColorBrush x:Key="TimerFaceBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="TimerProgressBrush" Color="#495AC5"/>
+        <SolidColorBrush x:Key="TimerTrackBrush" Color="#E1E6F3"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#182640"/>
+        <SolidColorBrush x:Key="Muted" Color="#455471"/>
+        <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="DangerBrush" Color="#A02037"/>
+        <SolidColorBrush x:Key="TimerTextBrush" Color="#182640"/>
+        <SolidColorBrush x:Key="WarningBrush" Color="#8B5100"/>
+        <SolidColorBrush x:Key="UrgentBrush" Color="#AF233A"/>
+      </ResourceDictionary>
+      <ResourceDictionary x:Key="MidnightPalette">
+        <SolidColorBrush x:Key="CanvasBrush" Color="#060A10"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#101721"/>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#172332"/>
+        <SolidColorBrush x:Key="AlternateBrush" Color="#1A2939"/>
+        <SolidColorBrush x:Key="ActiveBrush" Color="#173A55"/>
+        <SolidColorBrush x:Key="ButtonBrush" Color="#203147"/>
+        <SolidColorBrush x:Key="HoverBrush" Color="#223A54"/>
+        <SolidColorBrush x:Key="SelectionBrush" Color="#27405A"/>
+        <SolidColorBrush x:Key="DividerBrush" Color="#25374B"/>
+        <SolidColorBrush x:Key="ButtonBorderBrush" Color="#36526E"/>
+        <SolidColorBrush x:Key="InputBorderBrush" Color="#496888"/>
+        <SolidColorBrush x:Key="InputSelectionBrush" Color="#375A7A"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#89D9FF"/>
+        <SolidColorBrush x:Key="TimerFaceBrush" Color="#101C2C"/>
+        <SolidColorBrush x:Key="TimerProgressBrush" Color="#89D9FF"/>
+        <SolidColorBrush x:Key="TimerTrackBrush" Color="#2D4156"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#E9F5FF"/>
+        <SolidColorBrush x:Key="Muted" Color="#B2C7DE"/>
+        <SolidColorBrush x:Key="OnAccentBrush" Color="#081522"/>
+        <SolidColorBrush x:Key="DangerBrush" Color="#FFA191"/>
+        <SolidColorBrush x:Key="TimerTextBrush" Color="#E9F5FF"/>
+        <SolidColorBrush x:Key="WarningBrush" Color="#FFCE76"/>
+        <SolidColorBrush x:Key="UrgentBrush" Color="#FF8E98"/>
+      </ResourceDictionary>
       <Style x:Key="TimerReadout" TargetType="Viewbox">
         <Setter Property="Margin" Value="12,0"/>
         <Setter Property="TextElement.Foreground" Value="{DynamicResource TimerTextBrush}"/>
@@ -627,23 +677,70 @@
       </TabItem>
       <TabItem x:Name="SettingsTab" Header="Settings">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Settings">
-          <Grid Margin="24,16,24,16" MinWidth="548" MaxWidth="820" VerticalAlignment="Top">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="3*" MinWidth="336"/>
-              <ColumnDefinition Width="12"/>
-              <ColumnDefinition Width="2*"/>
-            </Grid.ColumnDefinitions>
+          <StackPanel Margin="12,16" Width="584">
             <Border Background="{DynamicResource PanelBrush}" CornerRadius="12" Padding="16">
               <StackPanel>
-                <TextBlock Text="Timer sounds" FontSize="18" FontWeight="Medium"/>
+                <TextBlock Text="Color theme" FontSize="18" FontWeight="SemiBold" Margin="4,0,0,12"/>
+                <ListBox x:Name="ThemePicker" AutomationProperties.Name="Color theme" SelectedValuePath="Theme" TextSearch.TextPath="Name"
+                         Background="Transparent" BorderThickness="0" Padding="0" SelectionMode="Single"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                  <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel IsItemsHost="True"/></ItemsPanelTemplate>
+                  </ListBox.ItemsPanel>
+                  <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                      <Setter Property="Width" Value="174"/>
+                      <Setter Property="Margin" Value="4"/>
+                      <Setter Property="Cursor" Value="Hand"/>
+                      <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+                      <Setter Property="Template">
+                        <Setter.Value>
+                          <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="Tile" CornerRadius="10" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="2" Padding="6">
+                              <StackPanel>
+                                <Border Background="{Binding Canvas}" CornerRadius="6" Padding="10">
+                                  <Grid Height="42">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Background="{Binding Surface}" CornerRadius="4"/>
+                                    <Border Background="{Binding Accent}" Height="6" VerticalAlignment="Top" CornerRadius="2" Margin="5,8,5,0"/>
+                                    <Border Grid.Column="2" Background="{Binding Face}" CornerRadius="4"/>
+                                    <TextBlock Grid.Column="2" Text="01:30" Foreground="{Binding Progress}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Grid.Column="2" Background="{Binding Progress}" Margin="6,0,20,4" Height="2" VerticalAlignment="Bottom"/>
+                                  </Grid>
+                                </Border>
+                                <DockPanel Margin="2,6,2,2">
+                                  <TextBlock x:Name="SelectedMark" DockPanel.Dock="Right" Text="✓" Foreground="{DynamicResource AccentBrush}" Visibility="Hidden" FontWeight="Bold"/>
+                                  <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextBrush}" FontSize="13" FontWeight="Medium"/>
+                                </DockPanel>
+                              </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                              <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="SelectedMark" Property="Visibility" Value="Visible"/>
+                              </Trigger>
+                              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource TextBrush}"/></Trigger>
+                            </ControlTemplate.Triggers>
+                          </ControlTemplate>
+                        </Setter.Value>
+                      </Setter>
+                    </Style>
+                  </ListBox.ItemContainerStyle>
+                </ListBox>
+              </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource PanelBrush}" CornerRadius="12" Padding="20,16" Margin="0,12,0,0">
+              <StackPanel>
+                <TextBlock Text="Timer sounds" FontSize="18" FontWeight="SemiBold"/>
                 <CheckBox x:Name="SoundCheck" Content="Play timer alerts" IsChecked="True" Margin="0,12,0,16" HorizontalAlignment="Left"/>
                 <TextBlock Text="Overtime sound" FontSize="13" Margin="0,0,0,6"/>
                 <WrapPanel>
-                  <ComboBox x:Name="OvertimeSoundPicker" Width="192" MinHeight="34" Padding="8,4"
+                  <ComboBox x:Name="OvertimeSoundPicker" Width="420" MinHeight="34" Padding="8,4"
                             VerticalContentAlignment="Center" Margin="0,0,12,8" AutomationProperties.Name="Overtime sound"/>
                   <Button x:Name="TestSoundButton" Content="Test sound" Padding="12,8" Margin="0,0,0,8"/>
                 </WrapPanel>
-                <Grid HorizontalAlignment="Left" Width="304" Margin="0,8,0,0">
+                <Grid HorizontalAlignment="Left" Width="544" Margin="0,8,0,0">
                   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                   <TextBlock Text="Alert volume" FontSize="13"/>
                   <TextBlock Text="{Binding Value, ElementName=VolumeSlider, StringFormat={}{0:0}%}" FontSize="13"
@@ -653,15 +750,7 @@
                 </Grid>
               </StackPanel>
             </Border>
-            <Border Grid.Column="2" Background="{DynamicResource PanelBrush}" CornerRadius="12" Padding="16" VerticalAlignment="Top">
-              <StackPanel>
-                <TextBlock Text="Appearance" FontSize="18" FontWeight="Medium"/>
-                <TextBlock Text="Color theme" FontSize="13" Margin="0,12,0,6"/>
-                <ComboBox x:Name="ThemePicker" MinHeight="34" Padding="8,4"
-                          VerticalContentAlignment="Center" AutomationProperties.Name="Color theme"/>
-              </StackPanel>
-            </Border>
-          </Grid>
+          </StackPanel>
         </ScrollViewer>
       </TabItem>
     </TabControl>
