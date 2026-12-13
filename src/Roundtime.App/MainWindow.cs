@@ -89,6 +89,7 @@ namespace Roundtime.App
             WireTeamControls(dragFeedback);
             WirePreferences();
             WireMeetingLayout();
+            WireFocusMode();
             RefreshTeamLists(MeetingTeam);
             LoadMeetingRoster();
             initializing = false;
@@ -139,7 +140,7 @@ namespace Roundtime.App
                 row => meeting.Speakers.Any(speaker => speaker.Id == row.Id && IsWaiting(speaker)),
                 (source, target) => ChangeMeetingQueue(() => meeting.Move(source.Id, meeting.Speakers.ToList().FindIndex(speaker => speaker.Id == target.Id))));
             Window.PreviewKeyDown += delegate(object sender, KeyEventArgs e) {
-                if (e.Key == Key.Escape && queueOpen && Control<Button>("QueueToggle").Visibility == Visibility.Visible && Control<TabItem>("MeetingTab").IsSelected)
+                if (!focusMode && e.Key == Key.Escape && queueOpen && Control<Button>("QueueToggle").Visibility == Visibility.Visible && Control<TabItem>("MeetingTab").IsSelected)
                 {
                     Control<Button>("QueueToggle").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     e.Handled = true;
@@ -273,6 +274,7 @@ namespace Roundtime.App
             var allowance = discussing ? meeting.SharedAllowance : meeting.PersonalAllowance;
             Control<ProgressBar>("PersonalProgress").Value = Math.Max(0, Math.Min(1, balance / allowance));
             Control<TextBlock>("SharedTime").Text = FormatTime(meeting.SharedRemaining);
+            if (focusMode) UpdateRing();
             var phase = discussing ? "Discussion" : "Speaking";
             if (discussing && meeting.SharedRemaining <= 0) phase = "Shared overtime";
             if (state == MeetingState.Ready) phase = "Ready";
@@ -372,7 +374,8 @@ namespace Roundtime.App
         private void ShowNotice(string text)
         {
             Control<TextBlock>("NoticeText").Text = text;
-            Control<Border>("NoticeBorder").Visibility = Visibility.Visible;
+            if (focusMode) pendingNotice = true;
+            else Control<Border>("NoticeBorder").Visibility = Visibility.Visible;
         }
 
         private bool Confirm(string text, string title)

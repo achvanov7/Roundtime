@@ -332,6 +332,9 @@
                 <Trigger Property="Tag" Value="Short">
                   <Setter TargetName="Navigation" Property="Margin" Value="184,4,8,4"/>
                 </Trigger>
+                <Trigger Property="Tag" Value="Focus">
+                  <Setter TargetName="Navigation" Property="Visibility" Value="Collapsed"/>
+                </Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
           </Setter.Value>
@@ -439,6 +442,12 @@
                         MaxWidth="280" HorizontalAlignment="Left" MinWidth="180" MinHeight="36" Padding="8,4" VerticalContentAlignment="Center" AutomationProperties.Name="Meeting team"/>
               <StackPanel Grid.Column="2" Orientation="Horizontal">
                 <TextBlock x:Name="ProgressLabel" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontSize="14"/>
+                <Button x:Name="FocusButton" Margin="16,0,0,0" ToolTip="Enter focus mode (F11)" AutomationProperties.Name="Enter focus mode (F11)">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Data="M0,5 V0 H5 M9,0 H14 V5 M14,9 V14 H9 M5,14 H0 V9" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.5" VerticalAlignment="Center"/>
+                    <TextBlock Text="Focus" Margin="8,0,0,0"/>
+                  </StackPanel>
+                </Button>
               </StackPanel>
             </Grid>
             <Border x:Name="QueuePanel" Grid.Row="1" Grid.RowSpan="2" Width="280" Margin="0,0,16,0" Background="{DynamicResource PanelBrush}" CornerRadius="16" Padding="12">
@@ -507,6 +516,15 @@
                 <Border x:Name="ReservePanel" Grid.Row="4" Background="{DynamicResource PanelBrush}" CornerRadius="12" Margin="0,8,0,0" Padding="16,12">
                   <TextBlock x:Name="ReserveLabel" Text="Shared discussion" FontSize="16" VerticalAlignment="Center" Margin="0,0,128,0" TextTrimming="CharacterEllipsis"/>
                 </Border>
+                <Viewbox x:Name="RingHost" Grid.Row="1" Margin="0,8" Visibility="Collapsed" IsHitTestVisible="False">
+                  <Grid Width="400" Height="400">
+                    <Ellipse Stroke="{DynamicResource TimerTrackBrush}" StrokeThickness="12" Margin="2"/>
+                    <Path x:Name="RingArc" Stroke="{Binding Foreground, ElementName=PersonalProgress}" StrokeThickness="12"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  </Grid>
+                </Viewbox>
+                <Button x:Name="ExitFocusButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12"
+                        Content="Exit focus  Esc" AutomationProperties.Name="Exit focus (Escape)" Visibility="Collapsed"/>
                 <Viewbox x:Name="PersonalCard" Grid.Row="1" Style="{StaticResource TimerReadout}">
                   <TextBlock x:Name="PersonalTime" Text="01:30" FontSize="144" FontWeight="Medium" Typography.NumeralAlignment="Tabular"/>
                 </Viewbox>

@@ -26,6 +26,7 @@ internal static class LayoutTests
         {
             CheckMeetingFits();
             CheckQueueLabels();
+            CheckCompactFocus();
             CheckRankingFilter();
             CheckNamesakeLabels();
             Window window;
@@ -85,6 +86,7 @@ internal static class LayoutTests
             CheckReachable(window, root, (ScrollViewer)settingsTab.Content,
                 "SoundCheck", "OvertimeSoundPicker", "VolumeSlider", "TestSoundButton", "ThemePicker");
             Console.WriteLine("PASS Sound and theme settings are reachable in a small work area");
+            CheckFocusTransitions();
             CheckTimerCues();
             CheckThemeContrast();
             CheckPreferences();
@@ -201,6 +203,37 @@ internal static class LayoutTests
         Console.WriteLine("PASS Meeting fits without panning and previews the next speaker");
     }
 
+    private static void CheckCompactFocus()
+    {
+        WithMeeting("{\"Names\":[\"Alex\",\"Sam\"]}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            Arrange(root, 640, 440);
+            ClickButton(window, "QueueToggle");
+            var queue = (FrameworkElement)window.FindName("QueuePanel");
+            var notice = (FrameworkElement)window.FindName("NoticeBorder");
+            using (var source = new HwndSource(new HwndSourceParameters("Roundtime focus input") { WindowStyle = 0 }))
+            {
+                Action<Key> press = key => window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) {
+                    RoutedEvent = Keyboard.PreviewKeyDownEvent
+                });
+                press(Key.F11);
+                press(Key.Escape);
+                if (window.WindowStyle == WindowStyle.None || queue.Visibility != Visibility.Visible)
+                    throw new Exception("Escape should restore the open compact queue when leaving Focus.");
+                notice.Visibility = Visibility.Visible;
+                press(Key.F11);
+                Arrange(root, 1280, 720);
+                if (notice.Visibility == Visibility.Visible) throw new Exception("Focus exposed private notices.");
+                press(Key.F11);
+                Arrange(root, 640, 440);
+                if (notice.Visibility != Visibility.Visible || queue.Visibility != Visibility.Visible)
+                    throw new Exception("Restore outstanding notices and the compact queue after leaving Focus.");
+            }
+        });
+        Console.WriteLine("PASS F11 and Escape preserve the compact queue and defer private notices");
+    }
+
     private static void CheckNamesakeLabels()
     {
         var config = new SavedConfiguration();
@@ -280,6 +313,65 @@ internal static class LayoutTests
         }
         finally { File.Delete(path); }
         Console.WriteLine("PASS Ranking filters preserve live teams and show exact namesake and archived counts");
+    }
+
+    private static void CheckFocusTransitions()
+    {
+        double time = 0;
+        WithMeeting("{\"Names\":[\"Alex\",\"Sam\"],\"Settings\":{\"PersonalSeconds\":1,\"SharedSeconds\":2,\"SoundEnabled\":false}}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            Arrange(root, 1280, 720);
+            if (window.FindName("FocusButton") == null) throw new Exception("Meeting needs a Focus action.");
+            var meeting = (Meeting)typeof(MainWindow).GetField("meeting", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(app);
+            int alerts = 0;
+            meeting.Alert += kind => alerts++;
+            var style = window.WindowStyle;
+            var resize = window.ResizeMode;
+            var topmost = window.Topmost;
+            Action toggle = () => {
+                var state = meeting.State;
+                var speaker = meeting.ActiveSpeaker;
+                double personal = meeting.PersonalRemaining, shared = meeting.SharedRemaining;
+                ClickButton(window, "FocusButton");
+                Arrange(root, 1280, 720);
+                if (window.WindowStyle != WindowStyle.None || ((FrameworkElement)window.FindName("QueuePanel")).Visibility != Visibility.Collapsed ||
+                    ((FrameworkElement)window.FindName("ResetButton")).Visibility != Visibility.Collapsed ||
+                    (shared >= 0 && ((FrameworkElement)window.FindName("RingHost")).Visibility != Visibility.Visible))
+                    throw new Exception("Focus should show the ring and hide queue and reset at " + state + " shared=" + shared + " ring=" + ((FrameworkElement)window.FindName("RingHost")).Visibility);
+                if (meeting.Phase == MeetingState.Discussion && shared < 0 && ((System.Windows.Shapes.Path)window.FindName("RingArc")).Data != null)
+                    throw new Exception("Overtime ring must be empty.");
+                if (((TabItem)window.FindName("TeamsTab")).IsEnabled) throw new Exception("Hidden tabs still accessible.");
+                Arrange(root, 640, 440);
+                if (((ProgressBar)window.FindName("PersonalProgress")).Visibility != Visibility.Visible)
+                    throw new Exception("Short Focus windows must keep a visible progress line.");
+                ClickButton(window, "ExitFocusButton");
+                Arrange(root, 1280, 720);
+                if (window.WindowStyle != style || window.ResizeMode != resize || window.Topmost != topmost ||
+                    meeting.State != state || meeting.ActiveSpeaker != speaker || personal != meeting.PersonalRemaining || shared != meeting.SharedRemaining)
+                    throw new Exception("Switching view changed the window, active speaker or timer.");
+            };
+            toggle();
+            ClickButton(window, "StartButton");
+            toggle();
+            ClickButton(window, "DiscussButton");
+            ClickButton(window, "StartButton");
+            toggle();
+            ClickButton(window, "ReturnButton");
+            toggle();
+            ClickButton(window, "StartButton");
+            ClickButton(window, "FocusButton");
+            time = 4;
+            app.RefreshMeeting();
+            ClickButton(window, "ExitFocusButton");
+            toggle();
+            app.RefreshMeeting();
+            if (alerts != 2 || meeting.SharedRemaining != -1) throw new Exception("Focus changed expiry behavior.");
+            ClickButton(window, "NextButton");
+            ClickButton(window, "NextButton");
+            toggle();
+        }, () => time);
+        Console.WriteLine("PASS Focus preserves the meeting and alerts through pause, expiry and finish");
     }
 
     private static void CheckTimerCues()

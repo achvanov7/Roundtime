@@ -25,7 +25,7 @@ namespace Roundtime.App
             bool narrow = width < 1008;
             bool small = height < 660;
             bool compact = height < 400;
-            Control<TabControl>("WorkspaceTabs").Tag = compact ? "Short" : null;
+            Control<TabControl>("WorkspaceTabs").Tag = focusMode ? "Focus" : compact ? "Short" : null;
             Control<Grid>("Brand").Height = compact ? 44 : 60;
             Control<Viewbox>("OrnamentHost").Visibility = compact || width < 728 ? Visibility.Collapsed : Visibility.Visible;
             Control<Grid>("MeetingLayout").Margin = compact ? new Thickness(8, 4, 8, 4) : small ? new Thickness(12, 8, 12, 12) : new Thickness(20, 12, 20, 20);
@@ -33,7 +33,7 @@ namespace Roundtime.App
             Control<Grid>("MeetingToolbar").Margin = new Thickness(0, 0, 0, compact ? 4 : 12);
             Control<DockPanel>("QueueHeading").Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
             queue.Padding = new Thickness(compact ? 4 : 12);
-            queue.Visibility = !narrow || queueOpen ? Visibility.Visible : Visibility.Collapsed;
+            queue.Visibility = !focusMode && (!narrow || queueOpen) ? Visibility.Visible : Visibility.Collapsed;
             queue.Width = narrow ? 252 : 280;
             Grid.SetRowSpan(queue, narrow ? 1 : 2);
             Control<Button>("QueueToggle").Visibility = narrow ? Visibility.Visible : Visibility.Collapsed;
@@ -47,10 +47,11 @@ namespace Roundtime.App
             Control<TextBlock>("PhaseLabel").FontSize = compact ? 13 : 16;
             Control<TextBlock>("UpNext").Margin = new Thickness(16, 0, 16, compact ? 12 : 24);
             Control<ProgressBar>("PersonalProgress").Margin = new Thickness(20, 0, 20, compact ? 4 : 12);
-            Control<StackPanel>("SpeakerHeader").Margin = new Thickness(16, small ? 4 : 16, 16, 0);
+            Control<StackPanel>("SpeakerHeader").Margin = new Thickness(focusMode ? 144 : 16, small ? 4 : 16, focusMode ? 144 : 16, 0);
             Control<TextBlock>("CurrentName").FontSize = compact ? 18 : small ? 24 : 36;
             Control<TextBlock>("UpNext").FontSize = small ? 14 : 17;
-            Control<Grid>("MeetingLayout").MaxWidth = 1320;
+            Control<Grid>("MeetingLayout").MaxWidth = focusMode ? double.PositiveInfinity : 1320;
+            if (focusMode) UpdateRing();
         }
 
         private void UpdateQueueToggle()
