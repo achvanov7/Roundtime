@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Roundtime.Core;
 
@@ -11,6 +13,7 @@ namespace Roundtime.App
     {
         private readonly DispatcherTimer preferencesSave = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         private ResourceDictionary themePalette;
+        private ListBoxItem previewCard;
 
         private void WirePreferences()
         {
@@ -25,6 +28,13 @@ namespace Roundtime.App
             foreach (var choice in SoundNames)
                 sound.Items.Add(new ComboBoxItem { Tag = choice.Key, Content = choice.Value });
             match.Content = ThemeSoundLabel();
+            var cards = new Style(typeof(ListBoxItem), theme.ItemContainerStyle);
+            cards.Setters.Add(new EventSetter(Mouse.MouseEnterEvent, new MouseEventHandler(OnCardHover)));
+            cards.Setters.Add(new EventSetter(Mouse.MouseLeaveEvent, new MouseEventHandler(OnCardHover)));
+            theme.ItemContainerStyle = cards;
+            Control<TabControl>("WorkspaceTabs").SelectionChanged += delegate {
+                if (previewCard != null && !Control<TabItem>("SettingsTab").IsSelected) ShowFocusPreview(null);
+            };
             theme.ItemsSource = new[] {
                 ThemePreview(ColorTheme.Classic, "Classic"), ThemePreview(ColorTheme.Forest, "Forest"),
                 ThemePreview(ColorTheme.Plum, "Plum"), ThemePreview(ColorTheme.Holiday, "Christmas & New Year"),
@@ -36,7 +46,10 @@ namespace Roundtime.App
             enabled.IsChecked = configuration.Settings.SoundEnabled;
             ApplyTheme();
             SystemParameters.StaticPropertyChanged += OnDisplaySettingsChanged;
-            Window.Closed += delegate { SystemParameters.StaticPropertyChanged -= OnDisplaySettingsChanged; };
+            Window.Closed += delegate {
+                SystemParameters.StaticPropertyChanged -= OnDisplaySettingsChanged;
+                ShowFocusPreview(null);
+            };
 
             sound.SelectionChanged += delegate {
                 if (sound.SelectedIndex < 0) return;
@@ -76,6 +89,38 @@ namespace Roundtime.App
             return "Match theme  ·  " + SoundNames[SoundService.ThemeSound(configuration.Theme)];
         }
 
+        private void OnCardHover(object sender, MouseEventArgs e)
+        {
+            if (e.RoutedEvent == Mouse.MouseEnterEvent) ShowFocusPreview((ListBoxItem)sender);
+            else if (sender == previewCard) ShowFocusPreview(null);
+        }
+
+        private void ShowFocusPreview(ListBoxItem card)
+        {
+            // Only the hovered card owns animation clocks. Its palette is independent of the live meeting.
+            if (previewCard != null)
+            {
+                var previous = (Decorator)previewCard.Template.FindName("PreviewHost", previewCard);
+                if (previous != null) previous.Child = null;
+            }
+            previewCard = card;
+            if (card == null || SystemParameters.HighContrast) return;
+
+            var host = (Decorator)card.Template.FindName("PreviewHost", card);
+            if (host == null || host.ActualHeight <= 0 || host.ActualWidth <= 0) return;
+            var option = (ThemeOption)card.Content;
+            bool animate = SystemParameters.ClientAreaAnimation;
+            var preview = (FrameworkElement)((DataTemplate)Window.Resources["FocusThumbnail"]).LoadContent();
+            preview.Resources["TimerFaceBrush"] = option.Face;
+            preview.DataContext = new {
+                Palette = option,
+                Scenery = FocusArt.Background(option.Theme, host.RenderSize, animate, (Geometry)Window.Resources["Flake"], thumbnail: true),
+                Dial = option.Theme == ColorTheme.Classic ? FocusArt.MakeDial(animate, thumbnail: true) : null,
+                Bauble = option.Theme == ColorTheme.Holiday ? Window.Resources["BaubleArt"] : null
+            };
+            host.Child = preview;
+        }
+
         private sealed class ThemeOption
         {
             public ColorTheme Theme { get; set; }
@@ -85,6 +130,8 @@ namespace Roundtime.App
             public object Accent { get; set; }
             public object Face { get; set; }
             public object Progress { get; set; }
+            public object Track { get; set; }
+            public object Digits { get; set; }
         }
 
         private ThemeOption ThemePreview(ColorTheme theme, string name)
@@ -93,7 +140,8 @@ namespace Roundtime.App
                 : (ResourceDictionary)Window.Resources[theme + "Palette"];
             return new ThemeOption {
                 Theme = theme, Name = name, Canvas = palette["CanvasBrush"], Surface = palette["SurfaceBrush"],
-                Accent = palette["AccentBrush"], Face = palette["TimerFaceBrush"], Progress = palette["TimerProgressBrush"]
+                Accent = palette["AccentBrush"], Face = palette["TimerFaceBrush"], Progress = palette["TimerProgressBrush"],
+                Track = palette["TimerTrackBrush"], Digits = palette["TimerTextBrush"] ?? Window.Resources.MergedDictionaries[0]["TimerTextBrush"]
             };
         }
 
@@ -108,6 +156,8 @@ namespace Roundtime.App
         {
             if (e.PropertyName == "HighContrast") ApplyTheme();
             if (e.PropertyName == "ClientAreaAnimation" && focusMode) UpdateFocusScenery();
+            if (previewCard != null && (e.PropertyName == "HighContrast" || e.PropertyName == "ClientAreaAnimation"))
+                ShowFocusPreview(previewCard);
         }
 
         private static ResourceDictionary ContrastPalette()
@@ -132,6 +182,8 @@ namespace Roundtime.App
             if (themePalette != null) resources.MergedDictionaries.Remove(themePalette);
             themePalette = nextPalette;
             if (themePalette != null) resources.MergedDictionaries.Add(themePalette);
+            Control<TextBlock>("ThemePreviewHint").Visibility = SystemParameters.HighContrast
+                ? Visibility.Collapsed : Visibility.Visible;
             Control<Canvas>("HolidayOrnaments").Visibility = !SystemParameters.HighContrast && configuration.Theme == ColorTheme.Holiday
                 ? Visibility.Visible : Visibility.Collapsed;
             if (focusMode)

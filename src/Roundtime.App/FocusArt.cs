@@ -35,7 +35,7 @@ namespace Roundtime.App
             return brush;
         }
 
-        public static Brush MakeDial(bool animate)
+        public static Brush MakeDial(bool animate, bool thumbnail = false)
         {
             var drawing = new DrawingGroup();
             using (var dc = drawing.Open())
@@ -44,23 +44,23 @@ namespace Roundtime.App
                 if (animate)
                 {
                     var turn = new RotateTransform(0, .5, .5);
-                    turn.BeginAnimation(RotateTransform.AngleProperty, Loop(0, 360, 18, false));
+                    turn.BeginAnimation(RotateTransform.AngleProperty, Loop(0, 360, thumbnail ? 4 : 18, false));
                     var sheen = new LinearGradientBrush(Color.FromArgb(145, 0, 0, 0), Colors.Black, 0) {
                         RelativeTransform = turn
                     };
-                    sheen.GradientStops.Add(new GradientStop(Color.FromArgb(155, 0, 0, 0), .76));
+                    sheen.GradientStops.Add(new GradientStop(thumbnail ? Colors.Transparent : Color.FromArgb(155, 0, 0, 0), .76));
                     dc.PushOpacityMask(sheen);
                 }
-                var minute = new Pen(Ink("#53637A91"), 1.6);
-                var hour = new Pen(Ink("#96364D65"), 3);
+                var minute = new Pen(Ink("#53637A91"), thumbnail ? 5 : 1.6);
+                var hour = new Pen(Ink("#96364D65"), thumbnail ? 9 : 3);
                 var quarter = Ink("#527B32");
-                double dot = 3.5;
+                double dot = thumbnail ? 8 : 3.5;
                 for (int i = 0; i < 60; i++)
                 {
                     dc.PushTransform(new RotateTransform(i * 6, 200, 200));
-                    if (i % 15 == 0) dc.DrawEllipse(quarter, null, new Point(200, 24), dot, dot);
-                    else dc.DrawLine(i % 5 == 0 ? hour : minute, new Point(200, 20),
-                        new Point(200, 25 + (i % 5 == 0 ? 7 : 0)));
+                    if (i % 15 == 0) dc.DrawEllipse(quarter, null, new Point(200, thumbnail ? 46 : 24), dot, dot);
+                    else dc.DrawLine(i % 5 == 0 ? hour : minute, new Point(200, thumbnail ? 36 : 20),
+                        new Point(200, (thumbnail ? 48 : 25) + (i % 5 == 0 ? 7 : 0)));
                     dc.Pop();
                 }
                 if (animate) dc.Pop();
@@ -68,14 +68,14 @@ namespace Roundtime.App
             return BrushFor(drawing, 400, 400);
         }
 
-        public static Brush Background(ColorTheme theme, Size size, bool animate, Geometry flake)
+        public static Brush Background(ColorTheme theme, Size size, bool animate, Geometry flake, bool thumbnail = false)
         {
             if (theme == ColorTheme.Classic) return null;
             double width = Height * size.Width / size.Height;
             var drawing = new DrawingGroup();
             using (var dc = drawing.Open())
             {
-                if (theme == ColorTheme.Holiday) Snow(dc, width, animate, flake);
+                if (theme == ColorTheme.Holiday) Snow(dc, width, animate, flake, thumbnail);
                 else
                 {
                     // Anchor the illustrations at the edges, leaving the central third clear.
@@ -84,15 +84,15 @@ namespace Roundtime.App
                     {
                         double anchor = theme == ColorTheme.Forest || !right ? 1 : 0;
                         if (theme == ColorTheme.Midnight) anchor = .5;
-                        if (theme == ColorTheme.Plum && animate) Petals(dc, right, width, scale);
+                        if (theme == ColorTheme.Plum && animate) Petals(dc, right, width, scale, thumbnail);
                         dc.PushTransform(new TranslateTransform(right ? width : 0, Height * (1 - scale) * anchor));
                         dc.PushTransform(new ScaleTransform(right ? -scale : scale, scale));
                         switch (theme)
                         {
-                            case ColorTheme.Forest: Forest(dc, right, animate); break;
+                            case ColorTheme.Forest: Forest(dc, right, animate, thumbnail); break;
                             case ColorTheme.Plum: Blossoms(dc, right, animate); break;
-                            case ColorTheme.Light: Light(dc, right, animate); break;
-                            case ColorTheme.Midnight: Stars(dc, right, animate); break;
+                            case ColorTheme.Light: Light(dc, right, animate, thumbnail); break;
+                            case ColorTheme.Midnight: Stars(dc, right, animate, thumbnail); break;
                         }
                         dc.Pop();
                         dc.Pop();
@@ -102,7 +102,7 @@ namespace Roundtime.App
             return BrushFor(drawing, width, Height);
         }
 
-        private static void Snow(DrawingContext dc, double width, bool animate, Geometry flake)
+        private static void Snow(DrawingContext dc, double width, bool animate, Geometry flake, bool thumbnail)
         {
             var frost = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
             var ice = Color.FromRgb(180, 218, 219);
@@ -123,12 +123,14 @@ namespace Roundtime.App
                 using (var snow = tile.Open())
                 {
                     int count = (int)(width / (24 + layer * 12));
+                    if (thumbnail) count /= 2;
                     for (int i = 0; i < count; i++)
                     {
                         double x = random.NextDouble() * width * .33;
                         if (i % 2 == 0) x = width - x;
                         double y = 12 + random.NextDouble() * (Height - 24);
                         double radius = 1 + layer * .65 + random.NextDouble();
+                        if (thumbnail) radius *= 3;
                         if (layer > 0 && i % 7 == 0)
                         {
                             snow.PushTransform(new TranslateTransform(x, y));
@@ -145,7 +147,7 @@ namespace Roundtime.App
                 var offset = new TranslateTransform();
                 if (animate)
                 {
-                    offset.BeginAnimation(TranslateTransform.YProperty, Loop(0, Height, 50 - 12 * layer, false));
+                    offset.BeginAnimation(TranslateTransform.YProperty, Loop(0, Height, (50 - 12 * layer) / (thumbnail ? 5 : 1), false));
                     offset.BeginAnimation(TranslateTransform.XProperty, Loop(0, layer == 1 ? -14 : 10, 5 + layer));
                 }
                 dc.PushTransform(offset);
@@ -157,7 +159,7 @@ namespace Roundtime.App
             }
         }
 
-        private static void Forest(DrawingContext dc, bool right, bool animate)
+        private static void Forest(DrawingContext dc, bool right, bool animate, bool thumbnail)
         {
             if (!right)
             {
@@ -165,11 +167,11 @@ namespace Roundtime.App
                 var glide = new TranslateTransform();
                 if (animate)
                 {
-                    glide.BeginAnimation(TranslateTransform.XProperty, Loop(-34, 36, 11));
+                    glide.BeginAnimation(TranslateTransform.XProperty, Loop(-34, 36, thumbnail ? 2.5 : 11));
                     glide.BeginAnimation(TranslateTransform.YProperty, Loop(4, -7, 4));
                 }
                 dc.PushTransform(glide);
-                dc.DrawGeometry(null, new Pen(Ink("#8DAB8C"), 2),
+                dc.DrawGeometry(null, new Pen(Ink("#8DAB8C"), thumbnail ? 7 : 2),
                     Geometry.Parse("M205,284 q9,-1 14,6 q3,-8 12,-11 M244,269 q6,-1 10,4 q3,-6 9,-7"));
                 dc.Pop();
             }
@@ -185,9 +187,9 @@ namespace Roundtime.App
                 dc.PushTransform(new TranslateTransform(12 + i * 44, 521 + i * 9 - sizes[i] * 100));
                 dc.PushTransform(new ScaleTransform(sizes[i], sizes[i]));
                 var sway = new SkewTransform(0, 0, 0, 100);
-                double angle = 1.3;
+                double angle = thumbnail ? 4 : 1.3;
                 if (animate) sway.BeginAnimation(SkewTransform.AngleXProperty,
-                    Loop(-angle, angle, 3.8 + .17 * i, offset: .4 * i + (right ? 4 : 0)));
+                    Loop(-angle, angle, (thumbnail ? 1.4 : 3.8) + .17 * i, offset: .4 * i + (right ? 4 : 0)));
                 dc.PushTransform(sway);
                 dc.DrawGeometry(trees, null, fir);
                 dc.Pop();
@@ -197,7 +199,7 @@ namespace Roundtime.App
             dc.DrawGeometry(Ink("#A8C6AE"), null, Geometry.Parse("M0,494 Q132,504 292,570 H0Z"));
         }
 
-        private static void Petals(DrawingContext dc, bool right, double width, double scale)
+        private static void Petals(DrawingContext dc, bool right, double width, double scale, bool thumbnail)
         {
             // Fall in screen coordinates so petals on the inverted branch also drift down.
             var shape = Geometry.Parse("M-8,7 Q-11,-9 8,-7 Q11,8 -8,7Z");
@@ -207,6 +209,7 @@ namespace Roundtime.App
             {
                 double x = (42 + i * 61) * scale;
                 double duration = 17 + (3 * i + (right ? 2 : 0)) % 8;
+                if (thumbnail) duration /= 4;
                 double phase = (i * .61 + (right ? .36 : .07)) % 1;
                 var fall = new TranslateTransform();
                 fall.BeginAnimation(TranslateTransform.YProperty, Loop(-16, Height + 16, duration, false, duration * phase));
@@ -214,6 +217,7 @@ namespace Roundtime.App
                 var flutter = new RotateTransform();
                 flutter.BeginAnimation(RotateTransform.AngleProperty, Loop(-45, 80, 2 + i * .29, offset: phase * 5));
                 double size = (.58 + .14 * (i % 3)) * scale;
+                if (thumbnail) size *= 2.6;
                 dc.PushTransform(new TranslateTransform(right ? width - x : x, 0));
                 dc.PushTransform(fall);
                 dc.PushTransform(flutter);
@@ -262,7 +266,7 @@ namespace Roundtime.App
             if (right) dc.Pop();
         }
 
-        private static void Light(DrawingContext dc, bool right, bool animate)
+        private static void Light(DrawingContext dc, bool right, bool animate, bool thumbnail)
         {
             if (right) dc.PushTransform(new ScaleTransform(1, -1, 0, Height / 2));
             var spectrum = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(.7, 1) };
@@ -270,13 +274,13 @@ namespace Roundtime.App
             spectrum.GradientStops.Add(new GradientStop(Color.FromRgb(216, 208, 255), .56));
             spectrum.GradientStops.Add(new GradientStop(Color.FromArgb(0, 239, 209, 250), 1));
             var wave = new SkewTransform();
-            if (animate) wave.BeginAnimation(SkewTransform.AngleYProperty, Loop(-3, 3, 7, offset: right ? 5 : 0));
+            if (animate) wave.BeginAnimation(SkewTransform.AngleYProperty, Loop(-3, 3, thumbnail ? 2 : 7, offset: right ? 5 : 0));
             dc.PushTransform(wave);
             dc.DrawGeometry(spectrum, null, Geometry.Parse("M0,158 C139,167 158,541 378,570 C152,551 171,317 0,335Z"));
             dc.Pop();
             var ripple = new TranslateTransform();
-            double amplitude = 10;
-            if (animate) ripple.BeginAnimation(TranslateTransform.YProperty, Loop(amplitude, -amplitude, 6, offset: right ? 3 : 0));
+            double amplitude = thumbnail ? 30 : 10;
+            if (animate) ripple.BeginAnimation(TranslateTransform.YProperty, Loop(amplitude, -amplitude, thumbnail ? 1.8 : 6, offset: right ? 3 : 0));
             dc.PushTransform(ripple);
             dc.DrawGeometry(spectrum, null, Geometry.Parse("M0,420 C127,503 231,200 366,350 C235,237 110,557 0,542Z"));
             dc.Pop();
@@ -292,7 +296,7 @@ namespace Roundtime.App
             if (right) dc.Pop();
         }
 
-        private static void Stars(DrawingContext dc, bool right, bool animate)
+        private static void Stars(DrawingContext dc, bool right, bool animate, bool thumbnail)
         {
             var random = new Random(right ? 42 : 51);
             var dust = Ink("#8598BFDF");
@@ -301,6 +305,7 @@ namespace Roundtime.App
             {
                 var point = new Point(random.NextDouble() * 378, random.NextDouble() * Height);
                 double radius = .5 + random.NextDouble() * 1.1;
+                if (thumbnail) radius *= 3.5;
                 var star = dust;
                 if (animate && i % 4 == 0)
                 {
@@ -316,20 +321,22 @@ namespace Roundtime.App
                 ? new[] { new Point(64, 164), new Point(125, 196), new Point(169, 180), new Point(204, 213),
                     new Point(271, 243), new Point(250, 299), new Point(183, 270), new Point(204, 213) }
                 : new[] { new Point(80, 391), new Point(119, 449), new Point(185, 396), new Point(225, 426), new Point(279, 344) };
-            var line = new Pen(Ink("#597DB4E0"), 1.3);
+            var line = new Pen(Ink("#597DB4E0"), thumbnail ? 5 : 1.3);
             var spark = Geometry.Parse("M0,-10 Q1,-1 8,0 Q1,1 0,10 Q-1,1 -8,0 Q-1,-1 0,-10Z");
             for (int i = 0; i < points.Length; i++)
             {
                 if (i > 0) dc.DrawLine(line, points[i - 1], points[i]);
                 dc.PushTransform(new TranslateTransform(points[i].X, points[i].Y));
+                if (thumbnail) dc.PushTransform(new ScaleTransform(2.4, 2.4));
                 if (i % 3 == 1)
                 {
                     var glint = bright.Clone();
                     if (animate) glint.BeginAnimation(Brush.OpacityProperty,
-                        Loop(.38, 1, 2.2 + i * .22, offset: i + (right ? 3 : 0)));
+                        Loop(.38, 1, (thumbnail ? .7 : 2.2) + i * .22, offset: i + (right ? 3 : 0)));
                     dc.DrawGeometry(glint, null, spark);
                 }
                 else dc.DrawEllipse(bright, null, new Point(), 2.6, 2.6);
+                if (thumbnail) dc.Pop();
                 dc.Pop();
             }
         }

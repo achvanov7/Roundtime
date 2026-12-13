@@ -197,6 +197,26 @@
           </Canvas>
         </Canvas>
       </DataTemplate>
+      <DataTemplate x:Key="FocusThumbnail">
+        <Border Background="{Binding Palette.Face}" CornerRadius="6">
+          <Grid>
+            <Border CornerRadius="6" Background="{Binding Scenery}"/>
+            <Viewbox Margin="0,3" UseLayoutRounding="False" SnapsToDevicePixels="False">
+              <Grid Width="400">
+                <ContentControl ContentTemplate="{Binding Bauble}" Focusable="False" IsTabStop="False"/>
+                <Grid Width="400" Height="400" VerticalAlignment="Bottom">
+                  <Border Background="{Binding Dial}"/>
+                  <Ellipse Stroke="{Binding Palette.Track}" StrokeThickness="18" Margin="9"/>
+                  <Path Stroke="{Binding Palette.Progress}" StrokeThickness="18" StrokeStartLineCap="Round"
+                        StrokeEndLineCap="Round" Data="M200,18 A182,182 0 1 1 31,267"/>
+                  <TextBlock Text="01:02" Foreground="{Binding Palette.Digits}" FontSize="108" FontWeight="SemiBold"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+              </Grid>
+            </Viewbox>
+          </Grid>
+        </Border>
+      </DataTemplate>
       <Style x:Key="TimerReadout" TargetType="Viewbox">
         <Setter Property="Margin" Value="12,0"/>
         <Setter Property="TextElement.Foreground" Value="{DynamicResource TimerTextBrush}"/>
@@ -786,7 +806,11 @@
           <StackPanel Margin="12,16" Width="584">
             <Border Background="{DynamicResource PanelBrush}" CornerRadius="12" Padding="16">
               <StackPanel>
-                <TextBlock Text="Color theme" FontSize="18" FontWeight="SemiBold" Margin="4,0,0,12"/>
+                <Grid Margin="4,0,4,12">
+                  <TextBlock Text="Color theme" FontSize="18" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="ThemePreviewHint" Text="Hover to preview Focus mode" Foreground="{DynamicResource Muted}"
+                             FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
                 <ListBox x:Name="ThemePicker" AutomationProperties.Name="Color theme" SelectedValuePath="Theme" TextSearch.TextPath="Name"
                          Background="Transparent" BorderThickness="0" Padding="0" SelectionMode="Single"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
@@ -804,16 +828,19 @@
                           <ControlTemplate TargetType="ListBoxItem">
                             <Border x:Name="Tile" CornerRadius="10" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="2" Padding="6">
                               <StackPanel>
-                                <Border Background="{Binding Canvas}" CornerRadius="6" Padding="10">
-                                  <Grid Height="42">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <Border Background="{Binding Surface}" CornerRadius="4"/>
-                                    <Border Background="{Binding Accent}" Height="6" VerticalAlignment="Top" CornerRadius="2" Margin="5,8,5,0"/>
-                                    <Border Grid.Column="2" Background="{Binding Face}" CornerRadius="4"/>
-                                    <TextBlock Grid.Column="2" Text="01:30" Foreground="{Binding Progress}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    <Border Grid.Column="2" Background="{Binding Progress}" Margin="6,0,20,4" Height="2" VerticalAlignment="Bottom"/>
-                                  </Grid>
-                                </Border>
+                                <Grid Height="62" IsHitTestVisible="False">
+                                  <Border Background="{Binding Canvas}" CornerRadius="6" Padding="10">
+                                    <Grid Height="42">
+                                      <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                      <Border Background="{Binding Surface}" CornerRadius="4"/>
+                                      <Border Background="{Binding Accent}" Height="6" VerticalAlignment="Top" CornerRadius="2" Margin="5,8,5,0"/>
+                                      <Border Grid.Column="2" Background="{Binding Face}" CornerRadius="4"/>
+                                      <TextBlock Grid.Column="2" Text="01:30" Foreground="{Binding Progress}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                      <Border Grid.Column="2" Background="{Binding Progress}" Margin="6,0,20,4" Height="2" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                  </Border>
+                                  <Decorator x:Name="PreviewHost"/>
+                                </Grid>
                                 <DockPanel Margin="2,6,2,2">
                                   <TextBlock x:Name="SelectedMark" DockPanel.Dock="Right" Text="✓" Foreground="{DynamicResource AccentBrush}" Visibility="Hidden" FontWeight="Bold"/>
                                   <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextBrush}" FontSize="13" FontWeight="Medium"/>

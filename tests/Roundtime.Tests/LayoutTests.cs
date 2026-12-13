@@ -89,6 +89,7 @@ internal static class LayoutTests
             CheckFocusTransitions();
             CheckHolidayFocus();
             CheckFocusArt();
+            CheckThemeHover();
             CheckTimerCues();
             CheckThemeContrast();
             CheckPreferences();
@@ -399,6 +400,52 @@ internal static class LayoutTests
                 throw new Exception("Leaving Focus should release the animated artwork.");
         });
         Console.WriteLine("PASS Focus details follow the theme, motion preferences and exit");
+    }
+
+    private static void CheckThemeHover()
+    {
+        WithMeeting("{\"Names\":[\"Alex\",\"Sam\"],\"Theme\":5}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            var picker = (ListBox)window.FindName("ThemePicker");
+            var sound = (ComboBox)window.FindName("OvertimeSoundPicker");
+            ((TabItem)window.FindName("SettingsTab")).IsSelected = true;
+            Arrange(root, 1080, 660);
+            string originalSound = sound.Text;
+            var originalPalette = window.Background;
+            Action<ListBoxItem, RoutedEvent> hover = (card, action) => {
+                card.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = action });
+                root.UpdateLayout();
+            };
+            for (int i = 0; i < picker.Items.Count; i++)
+            {
+                var card = (ListBoxItem)picker.ItemContainerGenerator.ContainerFromIndex(i);
+                var host = (Decorator)card.Template.FindName("PreviewHost", card);
+                var size = card.RenderSize;
+                if (host.Child != null) throw new Exception("Idle theme cards should not run previews.");
+                hover(card, Mouse.MouseEnterEvent);
+                if (card.RenderSize != size || host.IsHitTestVisible || (ColorTheme)picker.SelectedValue != ColorTheme.Midnight ||
+                    window.Background != originalPalette || sound.Text != originalSound)
+                    throw new Exception("Previewing a theme must preserve card layout, selection, palette and audio.");
+                if (SystemParameters.HighContrast)
+                {
+                    if (host.Child != null) throw new Exception("Hide previews in high contrast.");
+                }
+                else
+                {
+                    var layer = FindDescendant<Border>(host, border => border.Background is DrawingBrush);
+                    if (layer == null || layer.Background.IsFrozen == SystemParameters.ClientAreaAnimation)
+                        throw new Exception("Missing Focus preview or incorrect motion for theme " + i);
+                    var ornament = FindDescendant<Canvas>(host, canvas => canvas.Height == 468);
+                    if ((ornament != null) != (i == (int)ColorTheme.Holiday))
+                        throw new Exception("Only the Christmas card should preview a bauble.");
+                }
+                if (i == picker.Items.Count - 1) ((TabItem)window.FindName("MeetingTab")).IsSelected = true;
+                else hover(card, Mouse.MouseLeaveEvent);
+                if (host.Child != null) throw new Exception("Leaving a card or Settings should release its preview.");
+            }
+        });
+        Console.WriteLine("PASS Hover previews show Focus art without selecting a theme or changing sound");
     }
 
     private static void CheckFocusTransitions()
