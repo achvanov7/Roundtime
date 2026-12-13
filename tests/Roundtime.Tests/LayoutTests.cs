@@ -87,6 +87,7 @@ internal static class LayoutTests
                 "SoundCheck", "OvertimeSoundPicker", "VolumeSlider", "TestSoundButton", "ThemePicker");
             Console.WriteLine("PASS Sound and theme settings are reachable in a small work area");
             CheckFocusTransitions();
+            CheckHolidayFocus();
             CheckTimerCues();
             CheckThemeContrast();
             CheckPreferences();
@@ -313,6 +314,48 @@ internal static class LayoutTests
         }
         finally { File.Delete(path); }
         Console.WriteLine("PASS Ranking filters preserve live teams and show exact namesake and archived counts");
+    }
+
+    private static void CheckHolidayFocus()
+    {
+        double time = 0;
+        WithMeeting("{\"Names\":[\"Maya\",\"Sam\"],\"Theme\":3}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            var bauble = (FrameworkElement)window.FindName("HolidayBauble");
+            if (bauble == null) throw new Exception("Missing Christmas Focus ornament.");
+            Arrange(root, 1280, 720);
+            ClickButton(window, "StartButton");
+            ClickButton(window, "FocusButton");
+            time = 30;
+            app.RefreshMeeting();
+            Arrange(root, 1280, 720);
+            var arc = (System.Windows.Shapes.Path)window.FindName("RingArc");
+            if ((bauble.Visibility == Visibility.Visible) == SystemParameters.HighContrast || arc.Data == null)
+                throw new Exception("The ornament should preserve progress and respect Windows high contrast.");
+            if (!SystemParameters.HighContrast)
+            {
+                foreach (string timer in new[] { "PersonalTime", "SharedTime" })
+                {
+                    if (timer == "SharedTime") ClickButton(window, "DiscussButton");
+                    Arrange(root, 1920, 1080);
+                    var digits = (TextBlock)window.FindName(timer);
+                    var center = digits.TranslatePoint(new Point(digits.ActualWidth / 2, digits.ActualHeight / 2), arc);
+                    if (Math.Abs(center.X - 200) > 2 || Math.Abs(center.Y - 200) > 2)
+                        throw new Exception("Center the active countdown in the bauble, excluding its hanger.");
+                }
+            }
+            Arrange(root, 640, 440);
+            if (bauble.Visibility == Visibility.Visible)
+                throw new Exception("Keep the compact line free of ornaments.");
+            ClickButton(window, "ExitFocusButton");
+            ((ListBox)window.FindName("ThemePicker")).SelectedValue = ColorTheme.Classic;
+            ClickButton(window, "FocusButton");
+            Arrange(root, 1280, 720);
+            if (bauble.Visibility == Visibility.Visible || arc.Data == null)
+                throw new Exception("Classic should retain the plain ring.");
+        }, () => time);
+        Console.WriteLine("PASS Christmas Focus decorates both countdowns and preserves the compact and Classic views");
     }
 
     private static void CheckFocusTransitions()

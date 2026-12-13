@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using Roundtime.Core;
 
 namespace Roundtime.App
 {
@@ -87,7 +88,8 @@ namespace Roundtime.App
         {
             var host = Control<Viewbox>("RingHost");
             var stage = Control<Grid>("Stage");
-            var diameter = Math.Min(stage.ActualWidth, stage.RowDefinitions[1].ActualHeight - 16);
+            var available = stage.RowDefinitions[1].ActualHeight - host.Margin.Top - host.Margin.Bottom;
+            var diameter = Math.Min(stage.ActualWidth, available);
             var active = Control<Viewbox>("PersonalCard");
             var reserve = Control<Viewbox>("SharedCard");
             if (Grid.GetRow(active) != 1)
@@ -97,14 +99,26 @@ namespace Roundtime.App
                 reserve = swap;
             }
             reserve.ClearValue(FrameworkElement.MaxWidthProperty);
+            reserve.ClearValue(FrameworkElement.MarginProperty);
             var digits = (TextBlock)active.Child;
             bool ring = focusMode && diameter * .86 >= digits.DesiredSize.Width && diameter >= 380;
+            var ornament = Control<Canvas>("HolidayBauble");
+            bool holiday = ring && configuration.Theme == ColorTheme.Holiday && !SystemParameters.HighContrast;
+            ornament.Visibility = holiday ? Visibility.Visible : Visibility.Collapsed;
+            if (holiday)
+            {
+                // The ribbon adds height above the circle. Center the digits on the globe itself.
+                double scale = Math.Min(stage.ActualWidth / ornament.Width, available / ornament.Height);
+                diameter = ornament.Width * scale;
+                active.Margin = new Thickness(12, (ornament.Height - ornament.Width) * scale, 12, 0);
+            }
+            else active.ClearValue(FrameworkElement.MarginProperty);
             host.Visibility = ring ? Visibility.Visible : Visibility.Collapsed;
             var progress = Control<ProgressBar>("PersonalProgress");
             progress.Visibility = ring ? Visibility.Hidden : Visibility.Visible;
             active.StretchDirection = ring ? StretchDirection.Both : StretchDirection.DownOnly;
             reserve.StretchDirection = StretchDirection.DownOnly;
-            active.MaxWidth = ring ? diameter * .86 : double.PositiveInfinity;
+            active.MaxWidth = ring ? diameter * (holiday ? .78 : .86) : double.PositiveInfinity;
             double fraction = ring ? progress.Value : 0;
             if (fraction == lastFraction) return;
             lastFraction = fraction;
