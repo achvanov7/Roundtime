@@ -267,11 +267,11 @@ namespace Roundtime.App
             Control<TextBlock>("CurrentName").Text = name;
             Control<TextBlock>("CurrentName").ToolTip = name;
             Control<TextBlock>("ProgressLabel").Text = meeting.Speakers.Count(s => s.Completed) + " / " + meeting.Speakers.Count + " finished";
-            Control<TextBlock>("PersonalTime").Text = FormatTime(meeting.PersonalRemaining);
+            SetTimerText(Control<TextBlock>("PersonalTime"), meeting.PersonalRemaining);
             var balance = discussing ? meeting.SharedRemaining : meeting.PersonalRemaining;
             var allowance = discussing ? meeting.SharedAllowance : meeting.PersonalAllowance;
             Control<ProgressBar>("PersonalProgress").Value = Math.Max(0, Math.Min(1, balance / allowance));
-            Control<TextBlock>("SharedTime").Text = FormatTime(meeting.SharedRemaining);
+            SetTimerText(Control<TextBlock>("SharedTime"), meeting.SharedRemaining);
             if (focusMode) UpdateRing();
             var phase = discussing ? "Discussion" : "Speaking";
             if (discussing && meeting.SharedRemaining <= 0) phase = "Shared overtime";
@@ -379,6 +379,20 @@ namespace Roundtime.App
         private bool Confirm(string text, string title)
         {
             return MessageBox.Show(Window, text, title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+        }
+
+        private static void SetTimerText(TextBlock timer, double seconds)
+        {
+            timer.Text = FormatTime(seconds);
+            int colon = timer.Text.IndexOf(':');
+            if (timer.TextEffects.Count > 0 && timer.TextEffects[0].PositionStart == colon) return;
+
+            // Segoe UI centers the colon on lowercase letters. Lift it to the center of the lining digits.
+            var face = new Typeface(timer.FontFamily, timer.FontStyle, timer.FontWeight, timer.FontStretch);
+            double offset = (face.XHeight - face.CapsHeight) * timer.FontSize / 2;
+            timer.TextEffects = new TextEffectCollection {
+                new TextEffect(new TranslateTransform(0, offset), null, null, colon, 1)
+            };
         }
 
         private static string FormatTime(double seconds)
