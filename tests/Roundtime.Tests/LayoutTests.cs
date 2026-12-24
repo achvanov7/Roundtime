@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Roundtime.App;
 using Roundtime.Core;
 
@@ -91,6 +92,7 @@ internal static class LayoutTests
             CheckFocusArt();
             CheckThemeHover();
             CheckTimerCues();
+            CheckTimerColon();
             CheckThemeContrast();
             CheckBrandMark();
             CheckPreferences();
@@ -535,6 +537,53 @@ internal static class LayoutTests
                 throw new Exception("Signed overtime must remain visible");
         }, () => time);
         Console.WriteLine("PASS Warnings scale with each budget and pause freezes the phase");
+    }
+
+    private static void CheckTimerColon()
+    {
+        double time = 0;
+        WithMeeting("{\"Names\":[\"Sam\"],\"Settings\":{\"PersonalSeconds\":150,\"SharedSeconds\":6000,\"SoundEnabled\":false}}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            ClickButton(window, "StartButton");
+            Action<double, string> check = (now, name) => {
+                time = now;
+                app.RefreshMeeting();
+                Arrange(root, 1132, 740);
+                var digits = (TextBlock)window.FindName(name);
+                int width = (int)Math.Ceiling(digits.ActualWidth);
+                int height = (int)Math.Ceiling(digits.ActualHeight);
+                var image = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+                image.Render(digits);
+                var pixels = new int[width * height];
+                image.CopyPixels(pixels, width * 4, 0);
+
+                // The colon is the third glyph from the right, even with a sign or three minute digits.
+                var colon = Rect.Empty;
+                var numbers = Rect.Empty;
+                int glyph = 0;
+                bool gap = true;
+                for (int x = width - 1; x >= 0; x--)
+                {
+                    var column = Rect.Empty;
+                    for (int y = 0; y < height; y++)
+                        if (((uint)pixels[y * width + x] >> 24) >= 128) column.Union(new Point(x, y));
+                    if (gap && !column.IsEmpty) glyph++;
+                    gap = column.IsEmpty;
+                    if (glyph == 3) colon.Union(column);
+                    else numbers.Union(column);
+                }
+                double offset = (colon.Top + colon.Bottom - numbers.Top - numbers.Bottom) / 2;
+                if (glyph != digits.Text.Length || Math.Abs(offset) > 2)
+                    throw new Exception("Off-center colon in " + digits.Text + " at " + colon + " beside " + numbers);
+            };
+            check(0, "PersonalTime");
+            check(13, "PersonalTime");
+            check(150, "SharedTime");
+            check(151, "SharedTime");
+            check(6151, "SharedTime");
+        }, () => time);
+        Console.WriteLine("PASS Timer colons stay centered through countdown, long durations and overtime");
     }
 
     private static double Luminance(Color color)
