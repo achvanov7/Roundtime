@@ -25,6 +25,7 @@ internal static class LayoutTests
     {
         try
         {
+            CheckTimerScale();
             CheckMeetingFits();
             CheckQueueLabels();
             CheckCompactFocus();
@@ -152,6 +153,35 @@ internal static class LayoutTests
             check("Now");
         });
         Console.WriteLine("PASS First up follows queue edits and becomes Now when the meeting starts");
+    }
+
+    private static void CheckTimerScale()
+    {
+        double time = 0;
+        WithMeeting("{\"Names\":[\"Sam\"],\"Settings\":{\"PersonalSeconds\":20,\"SharedSeconds\":20,\"SoundEnabled\":false}}", app => {
+            var window = app.Window;
+            var root = (FrameworkElement)window.Content;
+            ClickButton(window, "StartButton");
+            ClickButton(window, "FocusButton");
+            foreach (string name in new[] { "PersonalTime", "SharedTime" })
+            {
+                var digits = (TextBlock)window.FindName(name);
+                double start = time;
+                double height = 0;
+                for (int elapsed = 0; elapsed < 20; elapsed++)
+                {
+                    time = start + elapsed;
+                    app.RefreshMeeting();
+                    Arrange(root, 1920, 1080);
+                    double current = digits.TransformToAncestor(root).TransformBounds(new Rect(digits.RenderSize)).Height;
+                    if (elapsed == 0) height = current;
+                    if (Math.Abs(current - height) > .01)
+                        throw new Exception(name + " changed size at " + digits.Text);
+                }
+                if (name == "PersonalTime") ClickButton(window, "DiscussButton");
+            }
+        }, () => time);
+        Console.WriteLine("PASS Focus keeps both countdowns the same size through 17 and 07");
     }
 
     private static void CheckMeetingFits()
